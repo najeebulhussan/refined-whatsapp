@@ -4,6 +4,17 @@ All notable changes to **Refined WhatsApp** (formerly SmartWA) are documented in
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [3.1.0] — 2026-12-30
+
+### Changed (Chrome Web Store Publishing Compliance)
+- **Minimal install-time permissions** — removed broad `"tabs"` permission (no *"Read your browsing history"* prompt) and moved `https://generativelanguage.googleapis.com/*` from `host_permissions` to `optional_host_permissions`, requested only if you explicitly save a Gemini API key.
+- **Store-ready manifest metadata** — trademark-safe `"name": "Refined for WhatsApp Web"`, `"short_name": "Refined WA"`, 124-char description (under CWS's 132-char hard limit), explicit `"minimum_chrome_version": "116"`, `"homepage_url"`, and strict `"content_security_policy"`.
+
+### Added
+- **Hosted Privacy Policy** ([`docs/privacy.html`](https://najeebulhussan.github.io/refined-whatsapp/privacy.html)) with Chrome Web Store Limited Use disclosures and full permission justifications.
+- **Automated CWS compliance checker** (`npm run cws:verify` / `scripts/verify-cws.js`) wired into GitHub Actions CI.
+- **Chrome Web Store submission kit** (`CHROME_WEB_STORE.md`) and 24-bit RGB store graphics generator (`scripts/build-cws-assets.ps1` → `1280×800`, `440×280`, `1400×560`).
+
 ## [3.0.0] — 2026-12-29
 
 ### Added

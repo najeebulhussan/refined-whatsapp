@@ -24,7 +24,7 @@
 
 <br />
 
-[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v3.0.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**FAQ**](#-frequently-asked-questions) · [**Contribute**](CONTRIBUTING.md)
+[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v3.1.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Privacy Policy**](https://najeebulhussan.github.io/refined-whatsapp/privacy.html) · [**CWS Kit**](CHROME_WEB_STORE.md)
 
 </div>
 
@@ -74,7 +74,7 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 
 ### Option A — Download Release *(Easiest, no Git needed)*
 
-1. Download **`refined-whatsapp-v3.0.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
+1. Download **`refined-whatsapp-v3.1.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
 2. Open Chrome and navigate to `chrome://extensions`.
 3. Enable **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the unzipped folder (containing `manifest.json`).
@@ -116,7 +116,7 @@ Want to hear the chimes, see the meeting HUD, and test notifications right away 
 - **100% Local-First:** Zero servers, zero accounts, zero analytics, zero telemetry. Everything lives inside your browser's `chrome.storage.local` and `IndexedDB`.
 - **Safe on WhatsApp Web:** No unofficial APIs, no automated bulk messaging, no headless scraping. Refined WhatsApp only enhances your own visible browser tab.
 - **Optional AI Key:** The `generativelanguage.googleapis.com` host permission is dormant unless **you** explicitly add your own Gemini API key and click **✨ AI Summary**.
-- Read the full [Security & Privacy Policy](SECURITY.md).
+- Read the full [Privacy Policy](https://najeebulhussan.github.io/refined-whatsapp/privacy.html) and [Security Policy](SECURITY.md).
 
 ---
 
@@ -181,8 +181,9 @@ Any Chromium browser supporting Manifest V3 extensions: **Chrome, Brave, Microso
 ## 🛠 Development
 
 ```bash
-npm test       # Run unit tests (built-in node:test, 0 deps)
-npm run icons  # Regenerate PNG extension icons
+npm test           # Run unit tests (built-in node:test, 0 deps)
+npm run cws:verify # Run Chrome Web Store compliance & CSP checks
+npm run icons      # Regenerate PNG extension icons
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md) to get involved.

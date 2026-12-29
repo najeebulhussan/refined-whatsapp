@@ -201,6 +201,17 @@ async function summarizeWithGemini({ chatName, messages }) {
       error: 'Add a Gemini API key in Tools → Digest & Optional AI to enable AI summaries.'
     };
   }
+  if (chrome.permissions && chrome.permissions.contains) {
+    const granted = await chrome.permissions.contains({
+      origins: ['https://generativelanguage.googleapis.com/*']
+    });
+    if (!granted) {
+      return {
+        ok: false,
+        error: 'Optional Gemini API access not granted. Open Tools → Digest & Optional AI and click Save to grant access.'
+      };
+    }
+  }
   const model = String(settings.geminiModel || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash';
   const recent = (Array.isArray(messages) ? messages : []).slice(-40);
   if (recent.length === 0) {

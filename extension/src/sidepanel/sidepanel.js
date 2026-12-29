@@ -958,12 +958,32 @@
     }
   });
 
-  // Digest & optional AI settings
-  document.getElementById('form-digest-prefs').addEventListener('submit', (e) => {
+  // Digest & optional AI settings (requests optional host permission only when key provided)
+  const GEMINI_ORIGIN = 'https://generativelanguage.googleapis.com/*';
+
+  document.getElementById('form-digest-prefs').addEventListener('submit', async (e) => {
     e.preventDefault();
     const myName = document.getElementById('inp-my-name').value.trim();
     const geminiApiKey = document.getElementById('inp-gemini-key').value.trim();
     const statusEl = document.getElementById('digest-prefs-status');
+
+    if (geminiApiKey && chrome.permissions && chrome.permissions.request) {
+      try {
+        const granted = await chrome.permissions.request({ origins: [GEMINI_ORIGIN] });
+        if (!granted) {
+          chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { myName, geminiApiKey: '' } }, () => {
+            statusEl.textContent = 'Optional Gemini API permission declined — local Catch-Up Digest still works offline.';
+            statusEl.classList.remove('hidden');
+          });
+          return;
+        }
+      } catch (err) {
+        statusEl.textContent = `Could not request permission: ${err.message}`;
+        statusEl.classList.remove('hidden');
+        return;
+      }
+    }
+
     chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { myName, geminiApiKey } }, () => {
       statusEl.textContent = geminiApiKey
         ? 'Saved! Both local Catch-Up Digest and Gemini AI Summary are ready.'
@@ -972,11 +992,16 @@
     });
   });
 
-  document.getElementById('btn-clear-gemini-key').addEventListener('click', () => {
+  document.getElementById('btn-clear-gemini-key').addEventListener('click', async () => {
     document.getElementById('inp-gemini-key').value = '';
     const statusEl = document.getElementById('digest-prefs-status');
+    if (chrome.permissions && chrome.permissions.remove) {
+      try {
+        await chrome.permissions.remove({ origins: [GEMINI_ORIGIN] });
+      } catch (_) {}
+    }
     chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { geminiApiKey: '' } }, () => {
-      statusEl.textContent = 'Gemini API key cleared.';
+      statusEl.textContent = 'Gemini API key cleared and optional permission revoked.';
       statusEl.classList.remove('hidden');
     });
   });

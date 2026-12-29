@@ -1,6 +1,6 @@
 {
   "name": "refined-whatsapp",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": false,
   "description": "Turn WhatsApp Web into a distraction-free focus command center — Custom MP3 alerts, Focus Mode, Auto Meeting Radar, 1-Click Calendar, Alt+K Command Palette & Local Catch-Up Digest.",
   "license": "MIT",
@@ -29,6 +29,7 @@
   ],
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "icons": "node scripts/generate-icons.js"
+    "icons": "node scripts/generate-icons.js",
+    "cws:verify": "node scripts/verify-cws.js"
   }
 }
