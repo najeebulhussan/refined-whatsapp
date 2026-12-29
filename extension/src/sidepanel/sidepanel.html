@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SmartWA Radar</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-wrap">
+        <img src="../../icons/icon32.png" alt="SmartWA" class="logo">
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">SmartWA</span>
+        <span class="brand-ver">v3</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="pill-btn" id="top-focus" title="Toggle Focus Mode (Alt+Shift+F)">Focus</button>
+      <button type="button" class="pill-btn" id="top-blur" title="Toggle Privacy Blur (Alt+Shift+B)">Blur</button>
+      <button type="button" class="pill-btn wa" id="top-wa" title="Jump to WhatsApp Web">WA ↗</button>
+    </div>
+  </header>
+
+  <div class="tabs-wrap">
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab is-active" data-tab="radar">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 12 16 8"></path><circle cx="12" cy="12" r="4"></circle></svg>
+        <span>Radar</span>
+      </button>
+      <button type="button" class="tab" data-tab="sounds">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+        <span>Sounds</span>
+      </button>
+      <button type="button" class="tab" data-tab="followups">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+        <span>Tasks</span>
+      </button>
+      <button type="button" class="tab" data-tab="tools">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>Tools</span>
+      </button>
+    </nav>
+  </div>
+
+  <main class="content">
+    <!-- TAB 1: RADAR -->
+    <section class="panel is-active" id="tab-radar">
+      <div class="stats-strip">
+        <div class="mini-stat is-emerald">
+          <div class="mini-stat-val" id="dstat-focus">0m</div>
+          <div class="mini-stat-lbl">Focused</div>
+        </div>
+        <div class="mini-stat is-amber">
+          <div class="mini-stat-val" id="dstat-blocked">0</div>
+          <div class="mini-stat-lbl">Blocked</div>
+        </div>
+        <div class="mini-stat is-sky">
+          <div class="mini-stat-val" id="dstat-meetings">0</div>
+          <div class="mini-stat-lbl">Meetings</div>
+        </div>
+        <div class="mini-stat is-violet">
+          <div class="mini-stat-val" id="dstat-tasks">0</div>
+          <div class="mini-stat-lbl">Done</div>
+        </div>
+      </div>
+
+      <div class="card card-accent-emerald">
+        <div class="card-head">
+          <h2>Focus Sprint Timer</h2>
+          <span class="item-badge work hidden" id="sp-sprint-badge">Active</span>
+        </div>
+        <div class="sprint-bar" id="sp-sprint-presets">
+          <button type="button" class="small-btn accent" data-sprint="25">25m</button>
+          <button type="button" class="small-btn" data-sprint="45">45m</button>
+          <button type="button" class="small-btn" data-sprint="60">60m</button>
+          <button type="button" class="small-btn" data-sprint="90">90m</button>
+        </div>
+        <div class="sprint-active hidden" id="sp-sprint-active">
+          <div class="sprint-live-wrap">
+            <span class="live-dot"></span>
+            <span class="sprint-countdown" id="sp-sprint-countdown">25:00 left</span>
+          </div>
+          <button type="button" class="small-btn danger" id="btn-sp-stop-sprint">Stop Sprint</button>
+        </div>
+      </div>
+
+      <div class="card card-accent-sky">
+        <div class="card-head">
+          <h2>Upcoming Meetings</h2>
+          <button type="button" class="small-btn accent" id="btn-toggle-add-mtg">+ Add</button>
+        </div>
+        <form id="form-add-mtg" class="sub-form hidden">
+          <input type="text" id="mtg-title" placeholder="Meeting title (e.g. Client Sync)" required>
+          <input type="datetime-local" id="mtg-when" required>
+          <input type="url" id="mtg-url" placeholder="Google Meet / Zoom URL (optional)">
+          <div class="form-row">
+            <button type="button" class="small-btn" id="btn-cancel-add-mtg">Cancel</button>
+            <button type="submit" class="small-btn accent">Schedule Alert</button>
+          </div>
+        </form>
+        <div id="meetings-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Active Snoozes</h2>
+        </div>
+        <div id="snoozes-list" class="list"></div>
+      </div>
+
+      <div class="card card-accent-amber hidden" id="focus-held-card">
+        <div class="card-head">
+          <h2>Held During Focus <span id="focus-held-count" class="count-pill">0</span></h2>
+          <button type="button" class="small-btn" id="btn-clear-held">Clear</button>
+        </div>
+        <div id="focus-held-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Recent Priority Alerts</h2>
+          <button type="button" class="small-btn" id="btn-clear-alerts">Clear</button>
+        </div>
+        <div id="alerts-list" class="list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SOUNDS & VIPS -->
+    <section class="panel" id="tab-sounds">
+      <div class="card">
+        <div class="card-head">
+          <h2>Audio Engine</h2>
+        </div>
+        <label class="field">
+          <span class="field-top">
+            <span>Master Volume</span>
+            <strong id="vol-label" class="accent-text">75%</strong>
+          </span>
+          <input type="range" id="vol-slider" min="0.1" max="1" step="0.05" value="0.75">
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="chk-mute-default">
+          <span>Suppress WhatsApp's default pop sound</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="chk-hard-mute">
+          <span>Hard mute entire WhatsApp Web tab</span>
+        </label>
+        <div id="default-sounds-grid" class="sounds-grid"></div>
+      </div>
+
+      <div class="card card-accent-emerald">
+        <div class="card-head">
+          <h2>Custom Music &amp; Ringtones</h2>
+          <button type="button" class="small-btn" id="btn-stop-audio" title="Stop playing audio">⏹ Stop</button>
+        </div>
+        <p class="hint">Upload MP3, WAV, OGG, or M4A (max 5 MB). Stored locally in your browser via IndexedDB and assignable to any chat, group, or alert category.</p>
+        <form id="form-upload-audio" class="sub-form">
+          <input type="file" id="audio-file-input" accept="audio/*" required>
+          <div class="form-grid-2">
+            <input type="text" id="audio-name-input" placeholder="Track name (optional)">
+            <select id="audio-duration-select" title="Max playback duration">
+              <option value="3">Play 3s</option>
+              <option value="6" selected>Play 6s</option>
+              <option value="10">Play 10s</option>
+              <option value="15">Play 15s</option>
+              <option value="0">Play Full</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <button type="submit" class="small-btn accent" id="btn-upload-audio">Upload Track</button>
+          </div>
+        </form>
+        <div id="upload-status" class="status-note hidden"></div>
+        <div id="custom-sounds-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Contacts &amp; VIP Rules</h2>
+        </div>
+        <form id="form-add-contact" class="sub-form">
+          <input type="text" id="contact-name" placeholder="Exact chat/group name" required>
+          <div class="form-grid-2">
+            <select id="contact-tier"></select>
+            <select id="contact-sound"></select>
+          </div>
+          <div class="form-row">
+            <button type="submit" class="small-btn accent">Save Rule</button>
+          </div>
+        </form>
+        <div id="contacts-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Urgency Keywords</h2>
+        </div>
+        <form id="form-add-kw" class="inline-form">
+          <input type="text" id="kw-input" placeholder="e.g. deploy, boss, invoice" required>
+          <button type="submit" class="small-btn accent">Add</button>
+        </form>
+        <div id="keywords-wrap" class="chips-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TASKS & REPLIES -->
+    <section class="panel" id="tab-followups">
+      <div class="card card-accent-emerald">
+        <div class="card-head">
+          <h2>Action Tasks</h2>
+          <button type="button" class="small-btn accent" id="btn-toggle-add-task">+ Add</button>
+        </div>
+        <form id="form-add-task" class="sub-form hidden">
+          <input type="text" id="task-title" placeholder="Task (e.g. Send invoice to Ali)" required>
+          <div class="form-grid-2">
+            <input type="text" id="task-chat" placeholder="Chat name (optional)">
+            <select id="task-priority">
+              <option value="normal">Normal priority</option>
+              <option value="high">High priority</option>
+            </select>
+          </div>
+          <input type="datetime-local" id="task-due" title="Optional due reminder">
+          <div class="form-row">
+            <button type="button" class="small-btn" id="btn-cancel-add-task">Cancel</button>
+            <button type="submit" class="small-btn accent">Save Task</button>
+          </div>
+        </form>
+        <div id="tasks-list" class="list"></div>
+      </div>
+
+      <div class="card card-accent-sky">
+        <div class="card-head">
+          <h2>Scheduled Drafts</h2>
+          <button type="button" class="small-btn accent" id="btn-toggle-add-draft">+ Schedule</button>
+        </div>
+        <p class="hint">Safe scheduling: when due, SmartWA alerts you &amp; prefills the WhatsApp chat ready for you to press Enter.</p>
+        <form id="form-add-draft" class="sub-form hidden">
+          <input type="text" id="draft-chat" placeholder="Exact chat/group name" required>
+          <textarea id="draft-text" rows="2" placeholder="Message draft" required></textarea>
+          <input type="datetime-local" id="draft-when" required>
+          <div class="form-row">
+            <button type="button" class="small-btn" id="btn-cancel-add-draft">Cancel</button>
+            <button type="submit" class="small-btn accent">Schedule Draft</button>
+          </div>
+        </form>
+        <div id="drafts-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Needs Reply</h2>
+        </div>
+        <div id="reply-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Contact Notes</h2>
+        </div>
+        <div id="notes-list" class="list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TOOLS -->
+    <section class="panel" id="tab-tools">
+      <div class="card card-accent-emerald">
+        <div class="card-head">
+          <h2>Simulate Incoming Message</h2>
+        </div>
+        <p class="hint">Run a realistic message through the real detection, sound, meeting &amp; notification pipeline.</p>
+        <form id="form-sim" class="sub-form">
+          <input type="text" id="sim-sender" value="Alex (Manager)" placeholder="Sender name" required>
+          <textarea id="sim-text" rows="3" placeholder="Message text">Urgent: joining our Google Meet in 10 mins https://meet.google.com/abc-defg-hij</textarea>
+          <div class="form-row">
+            <button type="submit" class="small-btn accent">Simulate Alert</button>
+          </div>
+        </form>
+        <div id="sim-result" class="sim-result hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Reminder Preferences</h2>
+        </div>
+        <label class="field">
+          <span>Meeting pre-alert lead time</span>
+          <select id="sel-lead-time">
+            <option value="2">2 minutes before</option>
+            <option value="5">5 minutes before</option>
+            <option value="10">10 minutes before</option>
+            <option value="15">15 minutes before</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>1-Click Calendar provider</span>
+          <select id="sel-calendar-provider">
+            <option value="google">Google Calendar (1-click)</option>
+            <option value="outlook">Outlook Web Calendar</option>
+            <option value="ics">Download .ics File (Apple/Desktop)</option>
+          </select>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="chk-desktop-notif">
+          <span>Show Chrome desktop notifications</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="chk-inpage-toast">
+          <span>Show in-page toast cards in WhatsApp Web</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Quick Reply Snippets</h2>
+        </div>
+        <p class="hint">Type <code>/trigger</code> inside any WhatsApp chat box to insert instantly.</p>
+        <form id="form-add-snippet" class="sub-form">
+          <input type="text" id="snip-trigger" placeholder="/trigger (e.g. /eta)" required>
+          <input type="text" id="snip-text" placeholder="Reply text" required>
+          <div class="form-row">
+            <button type="submit" class="small-btn accent">Add Snippet</button>
+          </div>
+        </form>
+        <div id="snippets-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Digest &amp; Optional AI</h2>
+        </div>
+        <p class="hint">The <strong>Digest</strong> button inside any WhatsApp chat runs 100% offline. Optionally add a Gemini API key to unlock AI bullet summaries &amp; clickable replies.</p>
+        <form id="form-digest-prefs" class="sub-form">
+          <label class="field">
+            <span>Your Name / Mention Keyword</span>
+            <input type="text" id="inp-my-name" placeholder="e.g. Najeeb">
+          </label>
+          <label class="field">
+            <span>Gemini API Key (optional)</span>
+            <input type="password" id="inp-gemini-key" placeholder="AIza...">
+          </label>
+          <div class="form-row">
+            <button type="button" class="small-btn danger" id="btn-clear-gemini-key">Clear Key</button>
+            <button type="submit" class="small-btn accent">Save</button>
+          </div>
+        </form>
+        <div id="digest-prefs-status" class="status-note hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Auto Focus Schedule</h2>
+        </div>
+        <p class="hint">Automatically enable Focus Mode during work or quiet hours (supports overnight windows like 22:00 → 08:00).</p>
+        <form id="form-schedule" class="sub-form">
+          <label class="check-row">
+            <input type="checkbox" id="chk-sched-enabled">
+            <span>Enable automatic Focus Mode schedule</span>
+          </label>
+          <div class="days-row" id="sched-days-row"></div>
+          <div class="form-grid-2">
+            <label class="field">
+              <span>Start</span>
+              <input type="time" id="sched-start" value="09:00">
+            </label>
+            <label class="field">
+              <span>End</span>
+              <input type="time" id="sched-end" value="17:00">
+            </label>
+          </div>
+          <div class="form-row">
+            <button type="submit" class="small-btn accent">Save Schedule</button>
+          </div>
+        </form>
+        <div id="sched-status" class="status-note hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Backup &amp; Restore</h2>
+        </div>
+        <div class="form-row-left">
+          <button type="button" class="small-btn" id="btn-export">Export JSON</button>
+          <button type="button" class="small-btn" id="btn-import">Import JSON</button>
+          <input type="file" id="import-file" accept="application/json" class="hidden">
+        </div>
+        <div id="backup-status" class="hint"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="../shared/constants.js"></script>
+  <script src="../shared/parser.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="../shared/audio-db.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

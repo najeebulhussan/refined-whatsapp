@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SmartWA</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="logo-wrap">
+        <img src="../../icons/icon32.png" alt="SmartWA" class="logo">
+      </div>
+      <div>
+        <div class="brand-name">SmartWA <span class="ver-badge">v3</span></div>
+        <div class="brand-sub" id="status-text">Local &amp; private</div>
+      </div>
+    </div>
+    <span class="status-pill">
+      <span class="status-dot" id="status-dot"></span>
+    </span>
+  </header>
+
+  <section class="toggles">
+    <button type="button" class="toggle-card" id="btn-focus">
+      <div class="toggle-left">
+        <span class="icon-badge emerald" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="5"></circle>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+          </svg>
+        </span>
+        <div>
+          <div class="toggle-title">Focus Mode</div>
+          <div class="toggle-desc">Only VIP, Urgent &amp; Meetings alert</div>
+        </div>
+      </div>
+      <span class="switch" id="sw-focus"></span>
+    </button>
+
+    <div class="sprint-row" id="sprint-row">
+      <span class="sprint-lbl" id="sprint-label">Focus Sprint:</span>
+      <div class="sprint-btns" id="sprint-btns">
+        <button type="button" class="sprint-btn" data-mins="25">25m</button>
+        <button type="button" class="sprint-btn" data-mins="45">45m</button>
+        <button type="button" class="sprint-btn" data-mins="60">60m</button>
+      </div>
+      <button type="button" class="sprint-btn stop hidden" id="btn-stop-sprint">Stop Sprint</button>
+    </div>
+
+    <button type="button" class="toggle-card" id="btn-mute">
+      <div class="toggle-left">
+        <span class="icon-badge sky" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5 6 9H2v6h4l5 4V5Z"></path>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+        </span>
+        <div>
+          <div class="toggle-title">Mute Default Pop</div>
+          <div class="toggle-desc">Replace WhatsApp's pop sound</div>
+        </div>
+      </div>
+      <span class="switch" id="sw-mute"></span>
+    </button>
+
+    <button type="button" class="toggle-card" id="btn-blur">
+      <div class="toggle-left">
+        <span class="icon-badge amber" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+          </svg>
+        </span>
+        <div>
+          <div class="toggle-title">Privacy Blur</div>
+          <div class="toggle-desc">Blur chats until hover (Alt+Shift+B)</div>
+        </div>
+      </div>
+      <span class="switch" id="sw-blur"></span>
+    </button>
+  </section>
+
+  <section class="next-meeting" id="next-meeting-section">
+    <div class="section-label">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+        <line x1="16" y1="2" x2="16" y2="6"></line>
+        <line x1="8" y1="2" x2="8" y2="6"></line>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+      </svg>
+      <span>Next Meeting</span>
+    </div>
+    <div class="meeting-card" id="next-meeting-card">
+      <div class="empty-meeting">No upcoming meetings detected.</div>
+    </div>
+  </section>
+
+  <section class="stats-grid">
+    <div class="stat is-emerald">
+      <div class="stat-val" id="stat-tasks">0</div>
+      <div class="stat-lbl">Tasks</div>
+    </div>
+    <div class="stat is-coral">
+      <div class="stat-val" id="stat-reply">0</div>
+      <div class="stat-lbl">Reply</div>
+    </div>
+    <div class="stat is-sky">
+      <div class="stat-val" id="stat-snoozes">0</div>
+      <div class="stat-lbl">Snoozed</div>
+    </div>
+    <div class="stat is-amber">
+      <div class="stat-val" id="stat-vips">0</div>
+      <div class="stat-lbl">VIPs</div>
+    </div>
+  </section>
+
+  <footer class="actions">
+    <button type="button" class="btn primary" id="btn-sidepanel">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+        <line x1="15" y1="3" x2="15" y2="21"></line>
+      </svg>
+      <span>Open Radar Side Panel</span>
+    </button>
+    <button type="button" class="btn secondary" id="btn-whatsapp">
+      <span>Jump to WhatsApp Web</span>
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="7" y1="17" x2="17" y2="7"></line>
+        <polyline points="7 7 17 7 17 17"></polyline>
+      </svg>
+    </button>
+  </footer>
+
+  <script src="../shared/constants.js"></script>
+  <script src="../shared/parser.js"></script>
+  <script src="../shared/storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

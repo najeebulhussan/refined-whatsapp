@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "SmartWA — Smart Focus & Meeting Radar for WhatsApp Web",
+  "version": "3.0.0",
+  "description": "Custom sounds per contact, Focus Mode, automatic meeting & urgency radar, snooze reminders, quick reply snippets, and privacy blur for WhatsApp Web.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "offscreen",
+    "sidePanel",
+    "tabs",
+    "contextMenus"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_title": "SmartWA",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "src/sidepanel/sidepanel.html"
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["src/content/audio-suppressor.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": [
+        "src/shared/constants.js",
+        "src/shared/parser.js",
+        "src/shared/rules.js",
+        "src/shared/storage.js",
+        "src/shared/digest.js",
+        "src/shared/schedule.js",
+        "src/content/content.js"
+      ],
+      "css": ["src/content/whatsapp.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "toggle-focus-mode": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Toggle SmartWA Focus Mode"
+    },
+    "toggle-privacy-blur": {
+      "suggested_key": {
+        "default": "Alt+Shift+B"
+      },
+      "description": "Toggle SmartWA Privacy Blur"
+    }
+  }
+}
