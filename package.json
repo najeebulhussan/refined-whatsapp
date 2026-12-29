@@ -1,18 +1,19 @@
 {
-  "name": "smartwa",
+  "name": "refined-whatsapp",
   "version": "3.0.0",
   "private": false,
   "description": "Turn WhatsApp Web into a distraction-free focus command center — Custom MP3 alerts, Focus Mode, Auto Meeting Radar, 1-Click Calendar, Alt+K Command Palette & Local Catch-Up Digest.",
   "license": "MIT",
-  "homepage": "https://github.com/najeebulhussan/smartwa#readme",
+  "homepage": "https://github.com/najeebulhussan/refined-whatsapp#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/najeebulhussan/smartwa.git"
+    "url": "https://github.com/najeebulhussan/refined-whatsapp.git"
   },
   "bugs": {
-    "url": "https://github.com/najeebulhussan/smartwa/issues"
+    "url": "https://github.com/najeebulhussan/refined-whatsapp/issues"
   },
   "keywords": [
+    "refined-whatsapp",
     "whatsapp-web",
     "chrome-extension",
     "manifest-v3",

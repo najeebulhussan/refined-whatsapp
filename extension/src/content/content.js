@@ -82,11 +82,11 @@
   }
 
   function sanitizeFilename(str) {
-    return String(str || 'smartwa-meeting')
+    return String(str || 'refined-whatsapp-meeting')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .slice(0, 48) || 'smartwa-meeting';
+      .slice(0, 48) || 'refined-whatsapp-meeting';
   }
 
   function downloadIcsFile(event) {
@@ -135,7 +135,7 @@
 
     const titleEl = document.createElement('div');
     titleEl.className = 'smartwa-toast-title';
-    titleEl.textContent = escapeText(title || 'SmartWA Alert');
+    titleEl.textContent = escapeText(title || 'Refined WhatsApp Alert');
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'smartwa-toast-close';
@@ -486,7 +486,7 @@
     const radarBtn = document.createElement('button');
     radarBtn.type = 'button';
     radarBtn.className = 'smartwa-pill';
-    radarBtn.title = 'Open SmartWA Radar Side Panel';
+    radarBtn.title = 'Open Refined WhatsApp Radar Side Panel';
     radarBtn.textContent = 'Radar';
     radarBtn.addEventListener('click', () => {
       chrome.runtime.sendMessage({ type: 'OPEN_SIDE_PANEL' }, (res) => {
@@ -494,7 +494,7 @@
           showToast({
             category: 'work',
             title: 'Open Side Panel',
-            message: 'Click the SmartWA icon in your Chrome toolbar to open the Radar side panel.'
+            message: 'Click the Refined WhatsApp icon in your Chrome toolbar to open the Radar side panel.'
           });
         }
       });
@@ -744,7 +744,7 @@
       if (!state.settings.geminiApiKey) {
         const note = document.createElement('div');
         note.className = 'smartwa-digest-note';
-        note.textContent = 'Optional: Add a free Gemini API key in SmartWA Side Panel → Tools → Digest & Optional AI to unlock AI summaries and suggested replies.';
+        note.textContent = 'Optional: Add a free Gemini API key in Refined WhatsApp Side Panel → Tools → Digest & Optional AI to unlock AI summaries and suggested replies.';
         aiSlot.appendChild(note);
         return;
       }
@@ -995,7 +995,7 @@
 
     actions.push({
       group: 'Actions',
-      label: 'Open SmartWA Radar Side Panel',
+      label: 'Open Refined WhatsApp Radar Side Panel',
       sub: 'Dashboard',
       run: () => chrome.runtime.sendMessage({ type: 'OPEN_SIDE_PANEL' })
     });
@@ -1008,7 +1008,7 @@
       items.push({
         group: 'Quick Create',
         label: `Create Task: "${taskTitle}"`,
-        sub: activeChat ? `from ${activeChat}` : 'SmartWA Tasks',
+        sub: activeChat ? `from ${activeChat}` : 'Refined WhatsApp Tasks',
         run: () => {
           chrome.runtime.sendMessage({ type: 'CREATE_TASK', title: taskTitle, chatName: activeChat, priority: 'normal' });
           showToast({ category: 'work', title: '✓ Task Created', message: taskTitle });
@@ -1676,7 +1676,7 @@
     const remindBtn = document.createElement('button');
     remindBtn.type = 'button';
     remindBtn.className = 'smartwa-msg-cal-btn secondary';
-    remindBtn.title = 'Save to SmartWA Radar with pre-meeting alert';
+    remindBtn.title = 'Save to Refined WhatsApp Radar with pre-meeting alert';
     remindBtn.textContent = '⏰ Remind';
     remindBtn.addEventListener('click', (e) => {
       e.stopPropagation();

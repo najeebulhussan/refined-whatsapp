@@ -1,5 +1,5 @@
 name: Bug Report
-description: Report a bug or visual glitch in SmartWA
+description: Report a bug or visual glitch in Refined WhatsApp
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -9,7 +9,7 @@ body:
   - type: input
     id: smartwa-version
     attributes:
-      label: SmartWA Version
+      label: Refined WhatsApp Version
       placeholder: e.g. 3.0.0
     validations:
       required: true

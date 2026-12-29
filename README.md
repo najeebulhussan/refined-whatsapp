@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="assets/banner.jpg" alt="SmartWA — Turn WhatsApp Web into a Focus Command Center" width="100%" />
+<img src="assets/banner.jpg" alt="Refined WhatsApp — Turn WhatsApp Web into a Focus Command Center" width="100%" />
 
 <br />
 
-# SmartWA
+# Refined WhatsApp
 
 ### Turn WhatsApp Web into a distraction-free focus command center.
 
@@ -14,8 +14,8 @@
 
 <br />
 
-[![CI](https://github.com/najeebulhussan/smartwa/actions/workflows/ci.yml/badge.svg)](https://github.com/najeebulhussan/smartwa/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/najeebulhussan/smartwa?color=00a884&label=release)](https://github.com/najeebulhussan/smartwa/releases/latest)
+[![CI](https://github.com/najeebulhussan/refined-whatsapp/actions/workflows/ci.yml/badge.svg)](https://github.com/najeebulhussan/refined-whatsapp/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/najeebulhussan/refined-whatsapp?color=00a884&label=release)](https://github.com/najeebulhussan/refined-whatsapp/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](LICENSE)
 [![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-00d2a0)](extension/manifest.json)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-10b981)](package.json)
@@ -23,17 +23,17 @@
 
 <br />
 
-[**⬇ Download v3.0.0**](https://github.com/najeebulhussan/smartwa/releases/latest) · [**Features**](#-everything-smartwa-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Shortcuts**](#-keyboard-shortcuts) · [**Contribute**](CONTRIBUTING.md)
+[**⬇ Download v3.0.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Shortcuts**](#-keyboard-shortcuts) · [**Contribute**](CONTRIBUTING.md)
 
 </div>
 
 ---
 
-## Why SmartWA Exists
+## Why Refined WhatsApp Exists
 
 Stock WhatsApp Web treats a meme in a 200-person group the exact same as your boss sending an urgent Zoom link. Same pop sound. Same clutter. Missed meetings. Buried follow-ups.
 
-| Pain Point | Stock WhatsApp Web | With **SmartWA** |
+| Pain Point | Stock WhatsApp Web | With **Refined WhatsApp** |
 | --- | --- | --- |
 | **Same pop sound for everything** | Every message sounds identical | Distinct Web Audio chimes **or your own uploaded `.mp3`/`.wav`/`.ogg`/`.m4a` clips** per contact, group & category |
 | **Missed meetings** | Links & times get buried in scroll | **Auto Meeting Radar**, pulsing **Live Countdown HUD**, persistent alarms & **1-Click Add to Calendar** |
@@ -46,23 +46,23 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 
 <div align="center">
 
-<img src="assets/preview.jpg" alt="SmartWA Command Palette, Meeting HUD & 1-Click Calendar inside WhatsApp Web" width="100%" />
+<img src="assets/preview.jpg" alt="Refined WhatsApp Command Palette, Meeting HUD & 1-Click Calendar inside WhatsApp Web" width="100%" />
 
-*SmartWA running inside dark-mode WhatsApp Web — filter bar, Live Meeting Countdown HUD, inline `Add to Calendar`, and the `Alt+K` Command Palette.*
+*Refined WhatsApp running inside dark-mode WhatsApp Web — filter bar, Live Meeting Countdown HUD, inline `Add to Calendar`, and the `Alt+K` Command Palette.*
 
 </div>
 
 ---
 
-## ✨ Everything SmartWA Gives You
+## ✨ Everything Refined WhatsApp Gives You
 
 - **⌘ Spotlight Command Palette (`Alt+K`)** — Jump to VIP chats, open upcoming meetings, toggle Focus/Blur, run a Focus Sprint, trigger Catch-Up Digest, insert snippets, or create a task without touching the mouse.
 - **🎵 Custom Music & Built-In Chimes** — Upload your own MP3, WAV, OGG, or M4A clips (stored locally in IndexedDB, max 5 MB, configurable `3s` / `6s` / `10s` / `15s` / `Full` duration with smooth fade-out) or use 5 crafted Web Audio tones. Voice notes and chat videos keep playing normally.
 - **🎯 Focus Mode, Timed Sprints & Auto Schedule** — Silence noisy chatter while letting **VIPs**, **Urgent keywords**, and **Meetings** break through. Run `25m` / `45m` / `60m` / `90m` sprints, schedule daytime or overnight Focus windows (respects manual overrides), track **Today's Focus Stats**, and review every **Held During Focus** message once you finish.
 - **📅 Auto Meeting Radar & 1-Click Add to Calendar** — Automatically detects Google Meet, Zoom, Microsoft Teams, Webex, Jitsi, Whereby & Calendly links plus time phrases (`"in 10 mins"`, `"at 4:30pm"`, `"tomorrow at 9am"`). Adds **`📅 Add to Calendar`** and **`⏰ Remind`** directly on WhatsApp message bubbles, the chat header, Live Meeting HUD, toasts, Digest, Command Palette, Popup & Side Panel — supporting **Google Calendar**, **Outlook Web**, and **`.ics` download**.
 - **⚡ 1-Click Catch-Up Digest *(+ Optional BYOK Gemini AI)*** — Click **`Digest`** in any chat or group header to extract meetings, urgent messages, mentions, unanswered questions, shared links & top senders completely offline. Optionally paste your own Gemini API key in **Tools → Digest & Optional AI** for AI bullet summaries, action items & clickable reply chips.
-- **✅ Action Tasks & Right-Click Save** — Highlight any text inside WhatsApp Web and right-click → **SmartWA: Save selection as Task**, or click **`+ Task`** on items inside Digest and Needs Reply. Add priorities & due-time reminders.
-- **📨 Safe Scheduled Drafts** — Queue a message draft for a future time. When it's due, SmartWA chimes, notifies, and 1-click opens the chat and prefills the compose box so **you** stay in control and press Enter.
+- **✅ Action Tasks & Right-Click Save** — Highlight any text inside WhatsApp Web and right-click → **Refined WhatsApp: Save selection as Task**, or click **`+ Task`** on items inside Digest and Needs Reply. Add priorities & due-time reminders.
+- **📨 Safe Scheduled Drafts** — Queue a message draft for a future time. When it's due, Refined WhatsApp chimes, notifies, and 1-click opens the chat and prefills the compose box so **you** stay in control and press Enter.
 - **🗂 Filter Bar, Snippets, Notes & Privacy Blur** — Filter chats (`All`, `★ VIP`, `Meetings`, `Reply`, `Snoozed`), pin per-chat context notes, type `/busy`, `/call`, `/join`, `/noted`, or `/later` for quick replies, and toggle hover-to-unblur **Privacy Blur** (`Alt+Shift+B`).
 
 ---
@@ -71,7 +71,7 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 
 ### Option A — Download Release *(Easiest, no Git needed)*
 
-1. Download **`smartwa-v3.0.0.zip`** from [**Releases**](https://github.com/najeebulhussan/smartwa/releases/latest) and unzip it.
+1. Download **`refined-whatsapp-v3.0.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
 2. Open Chrome and navigate to `chrome://extensions`.
 3. Enable **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the unzipped folder (containing `manifest.json`).
@@ -79,10 +79,10 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 ### Option B — Clone for Developers
 
 ```bash
-git clone https://github.com/najeebulhussan/smartwa.git
+git clone https://github.com/najeebulhussan/refined-whatsapp.git
 ```
 
-Then go to `chrome://extensions` → **Developer mode** → **Load unpacked** → select `smartwa/extension`.
+Then go to `chrome://extensions` → **Developer mode** → **Load unpacked** → select `refined-whatsapp/extension`.
 
 ---
 
@@ -90,7 +90,7 @@ Then go to `chrome://extensions` → **Developer mode** → **Load unpacked** �
 
 Want to hear the chimes, see the meeting HUD, and test notifications right away without waiting for a real message?
 
-1. Click the **SmartWA** toolbar icon → **Open Radar Side Panel**.
+1. Click the **Refined WhatsApp** toolbar icon → **Open Radar Side Panel**.
 2. Open **Tools → Simulate Incoming Message**.
 3. Click **Simulate Alert** — hear the meeting arpeggio, see the notification with **Join Meeting** / **Snooze 5m**, and watch the live countdown appear on WhatsApp Web!
 
@@ -111,7 +111,7 @@ Want to hear the chimes, see the meeting HUD, and test notifications right away 
 ## 🔒 Privacy & Zero Ban Risk
 
 - **100% Local-First:** Zero servers, zero accounts, zero analytics, zero telemetry. Everything lives inside your browser's `chrome.storage.local` and `IndexedDB`.
-- **Safe on WhatsApp Web:** No unofficial APIs, no automated bulk messaging, no headless scraping. SmartWA only enhances your own visible browser tab.
+- **Safe on WhatsApp Web:** No unofficial APIs, no automated bulk messaging, no headless scraping. Refined WhatsApp only enhances your own visible browser tab.
 - **Optional AI Key:** The `generativelanguage.googleapis.com` host permission is dormant unless **you** explicitly add your own Gemini API key and click **✨ AI Summary**.
 - Read the full [Security & Privacy Policy](SECURITY.md).
 
@@ -119,7 +119,7 @@ Want to hear the chimes, see the meeting HUD, and test notifications right away 
 
 ## 🏗 Architecture
 
-SmartWA is built with **zero runtime dependencies and zero build step** — pure Manifest V3 JavaScript, HTML, and CSS.
+Refined WhatsApp is built with **zero runtime dependencies and zero build step** — pure Manifest V3 JavaScript, HTML, and CSS.
 
 ```mermaid
 flowchart LR
@@ -149,7 +149,7 @@ flowchart LR
 - [ ] Shareable sound packs & custom color themes
 - [ ] More meeting platforms (Cal.com, Discord Stage, Around)
 
-Have an idea? [Open a feature request](https://github.com/najeebulhussan/smartwa/issues/new/choose)!
+Have an idea? [Open a feature request](https://github.com/najeebulhussan/refined-whatsapp/issues/new/choose)!
 
 ---
 
@@ -166,8 +166,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md) to get i
 
 <div align="center">
 
-If **SmartWA** saved you from missing a meeting or drowning in group notifications, **give it a ⭐ Star** — it helps more people discover it!
+If **Refined WhatsApp** saved you from missing a meeting or drowning in group notifications, **give it a ⭐ Star** — it helps more people discover it!
 
 Released under the [MIT License](LICENSE) · Built by [@najeebulhussan](https://github.com/najeebulhussan)
+
+<sub>Refined WhatsApp is an independent open-source project and is not affiliated with, endorsed by, or connected to WhatsApp LLC or Meta Platforms, Inc.</sub>
 
 </div>

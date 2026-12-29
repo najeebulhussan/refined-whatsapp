@@ -1,21 +1,21 @@
-# Contributing to SmartWA
+# Contributing to Refined WhatsApp
 
-Thanks for checking out **SmartWA**! Contributions of all sizes — bug reports, feature ideas, UI tweaks, new meeting-link parsers, and docs — are warmly welcome.
+Thanks for checking out **Refined WhatsApp**! Contributions of all sizes — bug reports, feature ideas, UI tweaks, new meeting-link parsers, and docs — are warmly welcome.
 
 ## Local Development (Zero Build Step!)
 
-SmartWA uses **plain JavaScript, HTML, and CSS** — no bundler, no `node_modules`, no compile step.
+Refined WhatsApp uses **plain JavaScript, HTML, and CSS** — no bundler, no `node_modules`, no compile step.
 
 1. Fork and clone the repository:
    ```bash
-   git clone https://github.com/najeebulhussan/smartwa.git
-   cd smartwa
+   git clone https://github.com/najeebulhussan/refined-whatsapp.git
+   cd refined-whatsapp
    ```
 2. Open Chrome and go to `chrome://extensions`.
 3. Enable **Developer mode** and click **Load unpacked** → select the `extension/` folder.
 4. After editing any file:
    - For **Popup / Side Panel** changes: close and reopen them.
-   - For **Content Script / Service Worker / Manifest** changes: click **↻ Reload** on SmartWA in `chrome://extensions`, then refresh WhatsApp Web.
+   - For **Content Script / Service Worker / Manifest** changes: click **↻ Reload** on Refined WhatsApp in `chrome://extensions`, then refresh WhatsApp Web.
 
 ## Testing & Verification
 
@@ -31,7 +31,7 @@ Also check syntax before opening a PR:
 node --check extension/src/shared/parser.js
 ```
 
-To test end-to-end notifications, custom sounds, meeting detection, Focus Mode, and the Meeting HUD without waiting for real messages, open **SmartWA → Side Panel → Tools → Simulate Incoming Message**.
+To test end-to-end notifications, custom sounds, meeting detection, Focus Mode, and the Meeting HUD without waiting for real messages, open **Refined WhatsApp → Side Panel → Tools → Simulate Incoming Message**.
 
 ## Architecture Rules
 

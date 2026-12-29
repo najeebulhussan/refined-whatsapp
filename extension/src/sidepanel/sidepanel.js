@@ -1072,7 +1072,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `smartwa-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `refined-whatsapp-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     document.getElementById('backup-status').textContent = 'Backup downloaded.';

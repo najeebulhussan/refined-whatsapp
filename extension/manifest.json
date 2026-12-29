@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "SmartWA — Smart Focus & Meeting Radar for WhatsApp Web",
+  "name": "Refined WhatsApp — Focus & Meeting Radar for WhatsApp Web",
   "version": "3.0.0",
   "description": "Custom sounds per contact, Focus Mode, automatic meeting & urgency radar, snooze reminders, quick reply snippets, and privacy blur for WhatsApp Web.",
   "permissions": [
@@ -24,7 +24,7 @@
   },
   "action": {
     "default_popup": "src/popup/popup.html",
-    "default_title": "SmartWA",
+    "default_title": "Refined WhatsApp",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -65,13 +65,13 @@
       "suggested_key": {
         "default": "Alt+Shift+F"
       },
-      "description": "Toggle SmartWA Focus Mode"
+      "description": "Toggle Refined WhatsApp Focus Mode"
     },
     "toggle-privacy-blur": {
       "suggested_key": {
         "default": "Alt+Shift+B"
       },
-      "description": "Toggle SmartWA Privacy Blur"
+      "description": "Toggle Refined WhatsApp Privacy Blur"
     }
   }
 }

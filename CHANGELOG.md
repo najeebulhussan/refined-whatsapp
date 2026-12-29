@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to **SmartWA** are documented in this file.
+All notable changes to **Refined WhatsApp** (formerly SmartWA) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 

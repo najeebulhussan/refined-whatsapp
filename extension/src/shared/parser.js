@@ -282,13 +282,13 @@
     const startMs = Number.isFinite(scheduledAt) ? scheduledAt : Date.now() + 5 * 60 * 1000;
     const endMs = startMs + durationMinutes * 60 * 1000;
     const nowStamp = toGoogleCalendarStamp(Date.now());
-    const uid = `smartwa-${startMs}-${Math.random().toString(36).slice(2, 10)}@smartwa.local`;
+    const uid = `smartwa-${startMs}-${Math.random().toString(36).slice(2, 10)}@refined-whatsapp.local`;
     const fullDetails = [details || '', url ? `Join link: ${url}` : ''].filter(Boolean).join('\n\n');
 
     const lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//SmartWA//EN',
+      'PRODID:-//Refined WhatsApp//EN',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
       'BEGIN:VEVENT',

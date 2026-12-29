@@ -1,5 +1,5 @@
 name: Feature Request
-description: Suggest a new feature or productivity enhancement for SmartWA
+description: Suggest a new feature or productivity enhancement for Refined WhatsApp
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
@@ -29,7 +29,7 @@ body:
     id: proposal
     attributes:
       label: Proposed Solution
-      placeholder: How would you like SmartWA to solve it?
+      placeholder: How would you like Refined WhatsApp to solve it?
     validations:
       required: true
   - type: textarea

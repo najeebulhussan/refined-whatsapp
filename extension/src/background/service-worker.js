@@ -77,7 +77,7 @@ async function ensureOffscreenDocument() {
       await chrome.offscreen.createDocument({
         url: OFFSCREEN_URL,
         reasons: ['AUDIO_PLAYBACK'],
-        justification: 'Play distinct SmartWA notification chimes for WhatsApp Web priority alerts.'
+        justification: 'Play distinct Refined WhatsApp notification chimes for WhatsApp Web priority alerts.'
       });
     } catch (err) {
       // Ignore error if another call already created the document
@@ -165,7 +165,7 @@ async function handleFocusTransition(prevFocusMode, nextFocusMode, { isManual = 
 
     const heldCount = all.focusHeld.length;
     if (heldCount > 0) {
-      const msg = `${heldCount} message${heldCount === 1 ? '' : 's'} held while you focused — open SmartWA Radar to review.`;
+      const msg = `${heldCount} message${heldCount === 1 ? '' : 's'} held while you focused — open Refined WhatsApp Radar to review.`;
       await showNotification({
         title: '🎯 Focus Session Complete',
         message: msg,
@@ -417,7 +417,7 @@ function registerContextMenus() {
     chrome.contextMenus.removeAll(() => {
       chrome.contextMenus.create({
         id: 'smartwa-save-task',
-        title: 'SmartWA: Save selection as Task',
+        title: 'Refined WhatsApp: Save selection as Task',
         contexts: ['selection'],
         documentUrlPatterns: ['https://web.whatsapp.com/*']
       });
@@ -454,7 +454,7 @@ async function showNotification({ id, title, message, buttons = [], requireInter
   const options = {
     type: 'basic',
     iconUrl: ICON_PATH,
-    title: title || 'SmartWA',
+    title: title || 'Refined WhatsApp',
     message: message || '',
     priority: requireInteraction ? 2 : 1,
     requireInteraction: Boolean(requireInteraction)
@@ -653,7 +653,7 @@ if (chrome.contextMenus && chrome.contextMenus.onClicked) {
       chrome.tabs.sendMessage(tab.id, {
         type: 'IN_PAGE_ALERT',
         category: 'work',
-        title: '✓ Saved to SmartWA Tasks',
+        title: '✓ Saved to Refined WhatsApp Tasks',
         message: selected.slice(0, 120)
       }).catch(() => {});
     }
@@ -804,7 +804,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     await showNotification({
       id: `task_${task.id}_${Date.now()}`,
       title: `✓ Task Due: ${task.title.slice(0, 60)}`,
-      message: task.chatName ? `From chat: ${task.chatName}` : 'Due right now in SmartWA Tasks.',
+      message: task.chatName ? `From chat: ${task.chatName}` : 'Due right now in Refined WhatsApp Tasks.',
       buttons: [{ title: 'Open WhatsApp' }, { title: 'Snooze 15m' }],
       requireInteraction: true,
       meta: {
