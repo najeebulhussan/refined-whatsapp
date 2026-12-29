@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.jpg" alt="Refined WhatsApp — Turn WhatsApp Web into a Focus Command Center" width="100%" />
+<img src="assets/banner.jpg" alt="Refined WhatsApp Chrome extension for WhatsApp Web — Stop missing meetings and VIP pings with custom MP3 alerts, Focus Mode, and 1-Click Calendar" width="100%" />
 
 <br />
 
@@ -15,6 +15,7 @@
 <br />
 
 [![CI](https://github.com/najeebulhussan/refined-whatsapp/actions/workflows/ci.yml/badge.svg)](https://github.com/najeebulhussan/refined-whatsapp/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/badge/Website-Live-00d2a0)](https://najeebulhussan.github.io/refined-whatsapp/)
 [![Latest Release](https://img.shields.io/github/v/release/najeebulhussan/refined-whatsapp?color=00a884&label=release)](https://github.com/najeebulhussan/refined-whatsapp/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-38bdf8.svg)](LICENSE)
 [![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-00d2a0)](extension/manifest.json)
@@ -23,7 +24,7 @@
 
 <br />
 
-[**⬇ Download v3.0.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Shortcuts**](#-keyboard-shortcuts) · [**Contribute**](CONTRIBUTING.md)
+[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v3.0.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**FAQ**](#-frequently-asked-questions) · [**Contribute**](CONTRIBUTING.md)
 
 </div>
 
@@ -46,7 +47,7 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 
 <div align="center">
 
-<img src="assets/preview.jpg" alt="Refined WhatsApp Command Palette, Meeting HUD & 1-Click Calendar inside WhatsApp Web" width="100%" />
+<img src="assets/preview.jpg" alt="Refined WhatsApp dark-mode WhatsApp Web UI showing filter pills, Live Meeting Countdown HUD, inline Add to Calendar button, and Alt+K Command Palette" width="100%" />
 
 *Refined WhatsApp running inside dark-mode WhatsApp Web — filter bar, Live Meeting Countdown HUD, inline `Add to Calendar`, and the `Alt+K` Command Palette.*
 
@@ -68,6 +69,8 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 ---
 
 ## ⚡ Install in 60 Seconds
+
+*Works on **Google Chrome, Brave, Microsoft Edge, Arc, Opera & Vivaldi**.*
 
 ### Option A — Download Release *(Easiest, no Git needed)*
 
@@ -150,6 +153,28 @@ flowchart LR
 - [ ] More meeting platforms (Cal.com, Discord Stage, Around)
 
 Have an idea? [Open a feature request](https://github.com/najeebulhussan/refined-whatsapp/issues/new/choose)!
+
+---
+
+## ❓ Frequently Asked Questions
+
+**How do I set a custom MP3 notification sound per contact or group on WhatsApp Web?**
+Open the Refined WhatsApp Side Panel → **Sounds**, and upload any `.mp3`, `.wav`, `.ogg`, or `.m4a` clip (up to 5 MB). It stays locally in IndexedDB and appears inside every contact rule and the Sound dropdown right inside the WhatsApp Web chat header.
+
+**Does muting WhatsApp Web's default pop sound also mute voice notes or videos?**
+No. Only short/detached notification audio elements are suppressed — in-chat voice notes and video players continue to play normally.
+
+**How does Privacy Blur work during screen sharing?**
+Press `Alt+Shift+B` (or click **Blur**) to blur contact names, avatars, previews, header titles, and message bubbles/media. Hover over any single chat or message to temporarily unblur only that item.
+
+**How does 1-Click Add to Calendar work?**
+Any message with a Google Meet, Zoom, Teams, Webex, Jitsi, Whereby, or Calendly link — or a time phrase like `"in 10 mins"` or `"at 4:30pm"` — gets an inline **Add to Calendar** button. Switch between **Google Calendar**, **Outlook Web**, and **`.ics` download** in **Tools → Reminder Preferences**.
+
+**Is Refined WhatsApp safe from WhatsApp bans?**
+Yes. Zero unofficial APIs, zero automated bulk messaging, zero remote servers, and zero telemetry. Everything runs locally inside your visible WhatsApp Web tab.
+
+**Which browsers are supported?**
+Any Chromium browser supporting Manifest V3 extensions: **Chrome, Brave, Microsoft Edge, Arc, Opera, and Vivaldi**.
 
 ---
 

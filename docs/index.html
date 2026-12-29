@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Refined WhatsApp — Focus Mode, Custom MP3 Sounds, Meeting Radar &amp; 1-Click Calendar for WhatsApp Web</title>
+  <meta name="description" content="Free, open-source, 100% local Chrome extension for WhatsApp Web. Replace the default pop with custom MP3 notification sounds, enable Focus Mode &amp; Privacy Blur, auto-detect meetings with 1-click Google Calendar/Outlook/.ics buttons, summarize busy groups offline, and jump anywhere with Alt+K. Works on Chrome, Brave, Edge, Arc, Opera &amp; Vivaldi.">
+  <meta name="keywords" content="Refined WhatsApp, WhatsApp Web Chrome extension, custom notification sound WhatsApp Web, WhatsApp Web MP3 alert, WhatsApp Web focus mode, WhatsApp Web privacy blur, WhatsApp meeting reminder, add WhatsApp meeting to Google Calendar, WhatsApp group summary, command palette WhatsApp Web">
+  <meta name="author" content="Najeeb ul Hussan">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#070d12">
+  <link rel="canonical" href="https://najeebulhussan.github.io/refined-whatsapp/">
+
+  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <link rel="apple-touch-icon" href="assets/icon128.png">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Refined WhatsApp">
+  <meta property="og:title" content="Refined WhatsApp — Turn WhatsApp Web into a Focus Command Center">
+  <meta property="og:description" content="Stop missing meetings and VIP pings in WhatsApp Web noise. Custom MP3 alerts, Focus Mode, Meeting Radar, 1-Click Calendar, offline Catch-Up Digest &amp; Alt+K Command Palette. 100% local &amp; zero ban risk.">
+  <meta property="og:url" content="https://najeebulhussan.github.io/refined-whatsapp/">
+  <meta property="og:image" content="https://najeebulhussan.github.io/refined-whatsapp/assets/banner.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta property="og:image:alt" content="Refined WhatsApp hero banner showing Focus Mode, Custom MP3 VIP alerts, and 1-Click Google Meet calendar integration for WhatsApp Web">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Refined WhatsApp — Focus Mode, Custom MP3 Alerts &amp; 1-Click Calendar for WhatsApp Web">
+  <meta name="twitter:description" content="Free, open-source Manifest V3 Chrome extension for WhatsApp Web. 100% local, zero servers, zero ban risk.">
+  <meta name="twitter:image" content="https://najeebulhussan.github.io/refined-whatsapp/assets/banner.jpg">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Schema.org: SoftwareApplication -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Refined WhatsApp",
+    "alternateName": "Refined WhatsApp for Chrome",
+    "description": "Free, open-source, 100% local-first Chrome extension that transforms WhatsApp Web into a distraction-free focus command center with custom MP3 notification sounds, Focus Mode, Pomodoro sprints, auto Meeting Radar, 1-click Google/Outlook/.ics calendar buttons, offline group Catch-Up Digest, Alt+K Command Palette, Action Tasks, Scheduled Drafts, and Privacy Blur.",
+    "url": "https://najeebulhussan.github.io/refined-whatsapp/",
+    "downloadUrl": "https://github.com/najeebulhussan/refined-whatsapp/releases/download/v3.0.0/refined-whatsapp-v3.0.0.zip",
+    "codeRepository": "https://github.com/najeebulhussan/refined-whatsapp",
+    "applicationCategory": "BrowserApplication",
+    "applicationSubCategory": "ProductivityExtension",
+    "operatingSystem": "Chrome, Brave, Microsoft Edge, Arc, Opera, Vivaldi",
+    "softwareVersion": "3.0.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "isAccessibleForFree": true,
+    "image": "https://najeebulhussan.github.io/refined-whatsapp/assets/banner.jpg",
+    "screenshot": "https://najeebulhussan.github.io/refined-whatsapp/assets/preview.jpg",
+    "author": {
+      "@type": "Person",
+      "name": "Najeeb ul Hussan",
+      "url": "https://github.com/najeebulhussan"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+
+  <!-- Schema.org: FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How do I set a custom MP3 notification sound per contact or group on WhatsApp Web?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Open the Refined WhatsApp Radar Side Panel, go to Sounds, and upload any MP3, WAV, OGG, or M4A clip (up to 5 MB). It is stored locally in IndexedDB and appears inside every contact rule and the Sound dropdown right inside the WhatsApp Web chat header."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does muting WhatsApp Web's default pop sound also mute voice notes or videos?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Refined WhatsApp intercepts only short/detached notification audio elements while leaving in-chat voice notes and video players untouched."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does Privacy Blur work during screen sharing?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Press Alt+Shift+B or click the Blur pill to instantly blur contact names, profile photos, message previews, the active header, and message bubbles including images and videos. Hover over any single row or message to temporarily unblur only that item."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does 1-Click Add to Calendar work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Refined WhatsApp automatically spots Google Meet, Zoom, Microsoft Teams, Webex, Jitsi, Whereby, and Calendly links plus time phrases like 'in 10 mins' or 'at 4:30pm'. Every detected meeting gets an inline Add to Calendar button that works with Google Calendar, Outlook Web Calendar, or downloads a standard .ics file for Apple and Windows calendars."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Refined WhatsApp safe from WhatsApp bans and private?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Refined WhatsApp uses zero unofficial WhatsApp APIs, zero remote servers, zero accounts, and zero telemetry. Everything runs locally inside your browser using chrome.storage.local and IndexedDB."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which browsers are supported?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Refined WhatsApp is a standard Chrome Manifest V3 extension and works on Google Chrome, Brave, Microsoft Edge, Arc, Opera, and Vivaldi."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="nav-wrap">
+    <nav class="nav container" aria-label="Primary navigation">
+      <a class="brand" href="#top">
+        <img src="assets/icon128.png" alt="Refined WhatsApp logo" width="28" height="28">
+        <span>Refined WhatsApp</span>
+        <span class="ver">v3.0</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/najeebulhussan/refined-whatsapp" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="nav-cta" href="https://github.com/najeebulhussan/refined-whatsapp/releases/latest" target="_blank" rel="noopener noreferrer">Download</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero container">
+      <div class="hero-pill">Free &amp; Open Source · Manifest V3 · Zero Ban Risk</div>
+      <h1>Stop Missing Meetings &amp; VIPs<br>in <span class="gradient-text">WhatsApp Web</span> Noise.</h1>
+      <p class="hero-sub">
+        Replace the same pop sound with <strong>custom MP3 ringtones</strong>, block distractions with <strong>Focus Mode &amp; Sprints</strong>, auto-detect meetings with <strong>1-Click Calendar</strong>, and jump anywhere with <strong>Alt+K</strong> — 100% locally in your browser.
+      </p>
+      <div class="hero-ctas">
+        <a class="btn primary" href="https://github.com/najeebulhussan/refined-whatsapp/releases/download/v3.0.0/refined-whatsapp-v3.0.0.zip">⬇ Download v3.0.0 ZIP (Free)</a>
+        <a class="btn secondary" href="https://github.com/najeebulhussan/refined-whatsapp" target="_blank" rel="noopener noreferrer">⭐ Star on GitHub</a>
+      </div>
+      <div class="compat">Works on Chrome · Brave · Microsoft Edge · Arc · Opera · Vivaldi</div>
+      <figure class="hero-media">
+        <img src="assets/banner.jpg" alt="Refined WhatsApp hero banner: Stop Missing Meetings and VIPs in WhatsApp Noise with Focus Mode, Custom MP3 Alerts, and 1-Click Calendar" width="1280" height="720">
+      </figure>
+    </section>
+
+    <!-- Before / After -->
+    <section class="section container">
+      <div class="section-head">
+        <h2>Why WhatsApp Web Breaks Your Focus</h2>
+        <p>Stock WhatsApp Web treats a 200-person meme group the exact same as an urgent Zoom link from your client.</p>
+      </div>
+      <div class="compare-grid">
+        <div class="compare-card before">
+          <div class="compare-tag">Without Refined WhatsApp</div>
+          <ul>
+            <li>Every chat plays the exact same "pop" sound</li>
+            <li>Zoom &amp; Google Meet links vanish in scrollback</li>
+            <li>Reading a message clears the unread badge and you forget to reply</li>
+            <li>100+ unread group messages waste 10 minutes</li>
+            <li>Screen sharing exposes private chats and names</li>
+          </ul>
+        </div>
+        <div class="compare-card after">
+          <div class="compare-tag">With Refined WhatsApp</div>
+          <ul>
+            <li>Custom MP3/WAV alerts per contact, group &amp; priority tier</li>
+            <li>Live Meeting Countdown HUD + inline <strong>Add to Calendar</strong></li>
+            <li>Snooze chats, auto Needs Reply list, Tasks &amp; Scheduled Drafts</li>
+            <li>1-Click offline <strong>Catch-Up Digest</strong> (+ optional Gemini AI)</li>
+            <li>Instant hover-to-unblur <strong>Privacy Blur (Alt+Shift+B)</strong></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- UI Showcase -->
+    <section class="section container">
+      <div class="section-head">
+        <h2>Designed to Feel Native on WhatsApp Web</h2>
+        <p>Obsidian-glass controls, Raycast-style <code>Alt+K</code> Command Palette, live countdown HUD, and inline calendar actions.</p>
+      </div>
+      <figure class="showcase-media">
+        <img src="assets/preview.jpg" alt="Refined WhatsApp running inside dark-mode WhatsApp Web showing filter pills, Live Meeting HUD, inline Add to Calendar button, and Alt+K Command Palette" width="1280" height="720" loading="lazy">
+      </figure>
+    </section>
+
+    <!-- Features Grid -->
+    <section id="features" class="section container">
+      <div class="section-head">
+        <h2>Everything You Need to Master WhatsApp Web</h2>
+        <p>Zero runtime dependencies. Zero build step. Zero accounts or servers.</p>
+      </div>
+      <div class="features-grid">
+        <article class="feat-card">
+          <h3>🎵 Custom MP3 Notification Sounds</h3>
+          <p>Upload MP3, WAV, OGG, or M4A clips (stored locally in IndexedDB, up to 5 MB) with configurable clip length and smooth fade-out. Assign per chat, group, or alert type.</p>
+        </article>
+        <article class="feat-card">
+          <h3>🎯 Focus Mode &amp; Pomodoro Sprints</h3>
+          <p>Mute noisy groups while letting VIPs, urgent keywords, and meetings break through. Start 25m/45m/60m/90m sprints, auto-schedule work hours, and review held messages afterward.</p>
+        </article>
+        <article class="feat-card">
+          <h3>📅 Meeting Radar &amp; 1-Click Calendar</h3>
+          <p>Detects Google Meet, Zoom, Teams, Webex, Jitsi, Whereby &amp; Calendly links plus time phrases. Adds inline 1-click Google Calendar, Outlook Web, and <code>.ics</code> download buttons everywhere.</p>
+        </article>
+        <article class="feat-card">
+          <h3>⌘ Spotlight Command Palette (Alt+K)</h3>
+          <p>Keyboard-first launcher inside WhatsApp Web to jump to VIP chats, open meetings, run Focus Sprints, trigger Digest, drop snippets, or create a task in milliseconds.</p>
+        </article>
+        <article class="feat-card">
+          <h3>⚡ Offline Catch-Up Digest</h3>
+          <p>Summarize busy group chats in 1 click into Meetings, Urgent items, Mentions, Unanswered Questions, Shared Links &amp; Top Senders. Optionally add a Gemini API key for AI bullets &amp; replies.</p>
+        </article>
+        <article class="feat-card">
+          <h3>✅ Action Tasks &amp; Scheduled Drafts</h3>
+          <p>Right-click any message selection to save it as a task with optional due reminders. Queue message drafts to remind and prefill the compose box when it's time to send.</p>
+        </article>
+        <article class="feat-card">
+          <h3>🙈 Privacy Blur (Alt+Shift+B)</h3>
+          <p>Blur contact names, avatars, message previews, header titles, and message media while screen sharing. Hover any single chat or message to smoothly unblur only that item.</p>
+        </article>
+        <article class="feat-card">
+          <h3>🔒 100% Local &amp; Zero Ban Risk</h3>
+          <p>No unofficial APIs, no headless automation, no remote servers, and zero telemetry. Every setting, note, task, and custom audio track stays strictly inside your browser.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Install -->
+    <section id="install" class="section container">
+      <div class="section-head">
+        <h2>Install in 60 Seconds</h2>
+        <p>Free forever under the MIT License.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">1</div>
+          <h3>Download Release</h3>
+          <p>Grab <a href="https://github.com/najeebulhussan/refined-whatsapp/releases/download/v3.0.0/refined-whatsapp-v3.0.0.zip">refined-whatsapp-v3.0.0.zip</a> from GitHub Releases and unzip it.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">2</div>
+          <h3>Open Extensions</h3>
+          <p>Navigate to <code>chrome://extensions</code> and enable <strong>Developer mode</strong> in the top-right corner.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-num">3</div>
+          <h3>Load Unpacked</h3>
+          <p>Click <strong>Load unpacked</strong>, select the unzipped folder containing <code>manifest.json</code>, and open WhatsApp Web.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section container">
+      <div class="section-head">
+        <h2>Frequently Asked Questions</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>How do I set a custom MP3 notification sound per contact or group on WhatsApp Web?</summary>
+          <p>Open the Refined WhatsApp Radar Side Panel, switch to <strong>Sounds</strong>, and upload any MP3, WAV, OGG, or M4A clip (up to 5 MB). It stays locally in IndexedDB and immediately shows up in every contact rule and the Sound dropdown right inside the WhatsApp Web chat header.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does muting WhatsApp Web's default pop sound also mute voice notes or videos?</summary>
+          <p>No. Refined WhatsApp only intercepts short/detached notification audio elements while keeping in-chat voice notes and video players working normally.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How does Privacy Blur work during screen sharing?</summary>
+          <p>Press <code>Alt+Shift+B</code> or click the <strong>Blur</strong> pill to blur contact names, profile photos, message previews, the active header, and message bubbles (including images and videos). Hover any single row or message to reveal just that item.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How does 1-Click Add to Calendar work?</summary>
+          <p>Whenever a message contains a Google Meet, Zoom, Teams, Webex, Jitsi, Whereby, or Calendly link — or a time phrase like <em>"in 10 mins"</em> or <em>"at 4:30pm"</em> — Refined WhatsApp adds an inline <strong>Add to Calendar</strong> button. Choose Google Calendar, Outlook Web Calendar, or <code>.ics</code> download in Settings.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is Refined WhatsApp safe from WhatsApp bans and private?</summary>
+          <p>Yes. It uses zero unofficial WhatsApp APIs, zero remote servers, zero accounts, and zero telemetry. All data remains inside your browser's <code>chrome.storage.local</code> and <code>IndexedDB</code>.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Which browsers are supported?</summary>
+          <p>Any Chromium browser supporting Manifest V3 extensions: Google Chrome, Brave, Microsoft Edge, Arc, Opera, and Vivaldi.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <div class="footer-links">
+      <a href="https://github.com/najeebulhussan/refined-whatsapp" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/najeebulhussan/refined-whatsapp/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
+      <a href="https://github.com/najeebulhussan/refined-whatsapp/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      <a href="https://github.com/najeebulhussan/refined-whatsapp/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Privacy &amp; Security</a>
+      <a href="https://github.com/najeebulhussan/refined-whatsapp/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+    </div>
+    <p class="disclaimer">
+      Built by <a href="https://github.com/najeebulhussan" target="_blank" rel="noopener noreferrer">@najeebulhussan</a>. Refined WhatsApp is an independent open-source project and is not affiliated with, endorsed by, or connected to WhatsApp LLC or Meta Platforms, Inc.
+    </p>
+  </footer>
+</body>
+</html>
