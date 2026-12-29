@@ -1,8 +1,31 @@
 {
   "name": "smartwa",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Smart Focus, Custom Sounds & Meeting Radar for WhatsApp Web (Chrome MV3)",
+  "version": "3.0.0",
+  "private": false,
+  "description": "Turn WhatsApp Web into a distraction-free focus command center — Custom MP3 alerts, Focus Mode, Auto Meeting Radar, 1-Click Calendar, Alt+K Command Palette & Local Catch-Up Digest.",
+  "license": "MIT",
+  "homepage": "https://github.com/najeebulhussan/smartwa#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/najeebulhussan/smartwa.git"
+  },
+  "bugs": {
+    "url": "https://github.com/najeebulhussan/smartwa/issues"
+  },
+  "keywords": [
+    "whatsapp-web",
+    "chrome-extension",
+    "manifest-v3",
+    "productivity",
+    "focus-mode",
+    "deep-work",
+    "meeting-reminders",
+    "calendar",
+    "command-palette",
+    "pomodoro",
+    "privacy-first",
+    "local-first"
+  ],
   "scripts": {
     "test": "node --test tests/*.test.js",
     "icons": "node scripts/generate-icons.js"

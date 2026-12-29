@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes to **SmartWA** are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
+
+## [3.0.0] — 2026-12-29
+
+### Added
+- **Spotlight Command Palette (`Alt+K` / `⌘`)** — fuzzy-searchable launcher inside WhatsApp Web for actions, Focus Sprints, VIP chats, upcoming meetings, quick-reply snippets, and instant task creation.
+- **1-Click Add to Calendar Everywhere** — inline **`📅 Add to Calendar`** and **`⏰ Remind`** buttons directly on detected WhatsApp meeting messages, plus the chat header, Live Meeting Countdown HUD, alert toasts, Catch-Up Digest, Command Palette, Popup, and Side Panel. Supports **Google Calendar**, **Outlook Web Calendar**, and RFC 5545 **`.ics` download**.
+- **Focus Sprint Pomodoro Timer** — start `25m`, `45m`, `60m`, or `90m` timed Focus Mode sprints from the Popup, Side Panel, or Command Palette with a live countdown on WhatsApp Web's **Focus** pill.
+- **Auto Focus Schedule (Work & Quiet Hours)** — schedule automatic Focus Mode windows across weekdays, supporting both daytime (`09:00–17:00`) and overnight (`22:00–08:00`) windows while respecting manual overrides.
+- **Action Tasks Board & Right-Click Save** — highlight any text in WhatsApp Web and right-click → **SmartWA: Save selection as Task**, or promote Urgent/Question/AI items from Digest and Needs Reply with **`+ Task`**. Includes priority levels and optional due-time alarms.
+- **Safe Scheduled Drafts** — queue drafts for a future time; when due, SmartWA chimes, notifies, and 1-click opens that chat and prefills the compose box ready for you to press Enter.
+- **Today's Focus Stats** — 4-tile daily summary (`Focused`, `Blocked`, `Meetings`, `Done`) in the Radar tab.
+- **Obsidian-Glass + Emerald UI Redesign** — unified dark obsidian aesthetic with frosted glass cards, inline SVG icon badges, segmented pill navigation, custom scrollbars, custom range slider, and styled audio dropzone.
+
+### Fixed
+- **Privacy Blur reliability** — upgraded selectors to resilient structural rules covering `#pane-side`, `#main header`, and message bubbles/media, added `<html>` attribute state persistence against React re-renders, optimistic instant toggle feedback, and kept SmartWA's own header controls sharp while blurred.
+
+## [2.0.0] — 2026-12-29
+
+### Added
+- **Custom Music & Ringtone Uploader** — upload `.mp3`, `.wav`, `.ogg`, or `.m4a` clips (max 5 MB) stored locally in IndexedDB with configurable playback length (`3s`/`6s`/`10s`/`15s`/`Full`), smooth fade-out, Play/Stop previews, and automatic reference cleanup on delete.
+- **1-Click Chat & Group Catch-Up Digest** — 100% offline analyzer summarizing Meetings, Urgent items, Mentions, Unanswered Questions, Shared Links, and Most Active senders in any open chat or group.
+- **Optional BYOK Gemini AI Summary** — add your own Gemini API key to unlock AI bullet takeaways, action items, and clickable reply chips inside Digest.
+- **Focus Session Vault ("Held During Focus")** — records messages suppressed during Focus Mode and displays a recap notification & list when Focus Mode turns off.
+- **Live Meeting Countdown HUD** — pulsing compact bar inside WhatsApp Web for meetings starting within 60 minutes.
+
+## [1.0.0] — 2026-12-29
+
+### Added
+- Initial Chrome Extension (Manifest V3) release with custom synthesized Web Audio chimes (`VIP`, `Urgent`, `Meeting`, `Soft`, `Radar`, `Silent`), MAIN-world notification pop suppressor, Focus Mode (`Alt+Shift+F`), automatic meeting/link/time radar with pre-meeting & start alarms, Snooze & Needs Reply tracker, smart chat filter bar, active chat header controls (VIP, sound, snooze, notes), slash quick-reply snippets, Privacy Blur (`Alt+Shift+B`), JSON backup/restore, and built-in incoming message simulator.

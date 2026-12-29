@@ -1,0 +1,40 @@
+name: Feature Request
+description: Suggest a new feature or productivity enhancement for SmartWA
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Area
+      options:
+        - Sounds & Custom Music
+        - Focus Mode / Schedule / Sprints
+        - Meeting Radar & Calendar
+        - Catch-Up Digest / AI
+        - Command Palette (Alt+K)
+        - Tasks & Scheduled Drafts
+        - UI / Design / Accessibility
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      placeholder: Describe the daily annoyance or workflow gap you hit on WhatsApp Web.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      placeholder: How would you like SmartWA to solve it?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or Extra Context (Optional)
+    validations:
+      required: false
