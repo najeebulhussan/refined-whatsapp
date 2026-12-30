@@ -132,7 +132,7 @@ function playTone(ctx, { freq, startOffset, duration, type = 'sine', peak = 0.2,
   }
 }
 
-async function synthesize(sound, rawVolume) {
+async function synthesize(sound, rawVolume, customRecipe) {
   if (!sound || sound === 'silent') return;
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -146,6 +146,25 @@ async function synthesize(sound, rawVolume) {
   }
 
   const vol = Math.max(0.05, Math.min(1, Number.isFinite(rawVolume) ? rawVolume : 0.75));
+  const Packs = globalThis.SmartWA && globalThis.SmartWA.Packs;
+  const recipe =
+    (customRecipe && Array.isArray(customRecipe.tones) && customRecipe) ||
+    (Packs && Packs.SYNTH_RECIPES && Packs.SYNTH_RECIPES[sound]) ||
+    null;
+
+  if (recipe && Array.isArray(recipe.tones)) {
+    for (const tone of recipe.tones) {
+      playTone(ctx, {
+        freq: Number(tone.freq) || 523.25,
+        startOffset: Number(tone.startOffset) || 0,
+        duration: Number(tone.duration) || 0.25,
+        type: tone.type || 'sine',
+        peak: (Number(tone.peak) || 0.2) * vol,
+        overtone: Boolean(tone.overtone)
+      });
+    }
+    return;
+  }
 
   switch (sound) {
     case 'chime':
@@ -196,7 +215,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     const sound = String(msg.sound || '');
     const run = sound.startsWith('custom:')
       ? playCustomTrack(sound.slice('custom:'.length), msg.volume, msg.maxDurationSec)
-      : synthesize(sound, msg.volume);
+      : synthesize(sound, msg.volume, msg.recipe);
     run
       .then(() => sendResponse({ ok: true }))
       .catch((err) => sendResponse({ ok: false, error: String(err && err.message) }));

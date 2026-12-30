@@ -34,6 +34,31 @@ html.dark {
   --smartwa-shadow: 0 18px 46px rgba(0, 0, 0, 0.58);
 }
 
+/* Custom Color Themes synced live from Settings */
+html[data-smartwa-theme="ocean"],
+html[data-smartwa-theme="ocean"] body.dark {
+  --smartwa-accent: #38bdf8;
+  --smartwa-accent-bright: #7dd3fc;
+}
+
+html[data-smartwa-theme="amethyst"],
+html[data-smartwa-theme="amethyst"] body.dark {
+  --smartwa-accent: #a78bfa;
+  --smartwa-accent-bright: #c4b5fd;
+}
+
+html[data-smartwa-theme="sunset"],
+html[data-smartwa-theme="sunset"] body.dark {
+  --smartwa-accent: #fb923c;
+  --smartwa-accent-bright: #fdba74;
+}
+
+html[data-smartwa-theme="rose"],
+html[data-smartwa-theme="rose"] body.dark {
+  --smartwa-accent: #fb7185;
+  --smartwa-accent-bright: #fda4af;
+}
+
 /* Safe non-destructive chat filtering */
 .smartwa-chat-hidden {
   display: none !important;

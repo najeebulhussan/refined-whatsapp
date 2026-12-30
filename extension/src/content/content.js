@@ -49,6 +49,7 @@
     if (document.documentElement) {
       document.documentElement.classList.toggle('smartwa-privacy-blur', on);
       document.documentElement.dataset.smartwaBlur = on ? 'true' : 'false';
+      document.documentElement.dataset.smartwaTheme = state.settings.theme || 'emerald';
     }
     if (document.body) {
       document.body.classList.toggle('smartwa-privacy-blur', on);

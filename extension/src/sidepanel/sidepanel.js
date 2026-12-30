@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const { Constants, Parser, Storage, AudioDB } = globalThis.SmartWA;
+  const { Constants, Packs, Parser, Storage, AudioDB } = globalThis.SmartWA;
 
   const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -58,7 +58,12 @@
       return track ? `🎵 ${track.name}` : 'Custom (missing)';
     }
     const found = Constants.SOUNDS[soundId];
-    return found ? found.label : soundId;
+    if (found) return found.label;
+    if (Packs && Packs.getSoundLabel) {
+      const packLbl = Packs.getSoundLabel(soundId, state.settings && state.settings.customSynthRecipes);
+      if (packLbl) return packLbl;
+    }
+    return soundId;
   }
 
   function formatFileSize(bytes) {
@@ -84,6 +89,24 @@
       builtInGroup.appendChild(opt);
     }
     selectEl.appendChild(builtInGroup);
+
+    if (Packs && Packs.SYNTH_RECIPES) {
+      const packGroup = el('optgroup');
+      packGroup.label = 'Sound Pack Tones';
+      for (const [id, rec] of Object.entries(Packs.SYNTH_RECIPES)) {
+        const opt = el('option', '', rec.label || id);
+        opt.value = id;
+        packGroup.appendChild(opt);
+      }
+      const customRecs = (state.settings && state.settings.customSynthRecipes) || {};
+      for (const [id, rec] of Object.entries(customRecs)) {
+        if (Packs.SYNTH_RECIPES[id]) continue;
+        const opt = el('option', '', `✨ ${(rec && rec.label) || id}`);
+        opt.value = id;
+        packGroup.appendChild(opt);
+      }
+      selectEl.appendChild(packGroup);
+    }
 
     const tracks = Array.isArray(state.customSounds) ? state.customSounds : [];
     if (tracks.length > 0) {
@@ -756,7 +779,53 @@
     });
   }
 
+  function renderSoundPacks() {
+    const grid = document.getElementById('sound-packs-grid');
+    if (!grid || !Packs) return;
+    grid.textContent = '';
+    const activePack = state.settings.soundPack || 'studio';
+    for (const pack of Packs.SOUND_PACK_LIST) {
+      const btn = el('button', `pack-btn${pack.id === activePack ? ' is-active' : ''}`);
+      btn.type = 'button';
+      btn.appendChild(el('span', 'pack-btn-name', pack.label));
+      btn.appendChild(el('span', 'pack-btn-desc', pack.description));
+      btn.addEventListener('click', () => {
+        const statusEl = document.getElementById('pack-status');
+        chrome.runtime.sendMessage({ type: 'APPLY_SOUND_PACK', packId: pack.id }, (res) => {
+          if (res && res.ok) {
+            statusEl.textContent = `Applied "${pack.label}" sound pack!`;
+            statusEl.classList.remove('hidden');
+          }
+        });
+      });
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderThemeSwatches() {
+    const wrap = document.getElementById('theme-swatches');
+    if (!wrap || !Packs) return;
+    wrap.textContent = '';
+    const activeTheme = state.settings.theme || 'emerald';
+    for (const theme of Packs.THEME_LIST) {
+      const btn = el('button', `swatch-btn${theme.id === activeTheme ? ' is-active' : ''}`);
+      btn.type = 'button';
+      const dot = el('span', 'swatch-dot');
+      dot.style.background = `linear-gradient(135deg, ${theme.accent}, ${theme.accentDeep})`;
+      btn.appendChild(dot);
+      btn.appendChild(el('span', '', theme.label));
+      btn.addEventListener('click', () => {
+        if (document.documentElement) document.documentElement.dataset.smartwaTheme = theme.id;
+        chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { theme: theme.id } });
+      });
+      wrap.appendChild(btn);
+    }
+  }
+
   function renderAll() {
+    if (document.documentElement) {
+      document.documentElement.dataset.smartwaTheme = state.settings.theme || 'emerald';
+    }
     topFocus.classList.toggle('is-focus', Boolean(state.settings.focusMode));
     topFocus.textContent = state.settings.focusMode ? '🎯 Focus ON' : 'Focus';
     topBlur.classList.toggle('is-blur', Boolean(state.settings.privacyBlur));
@@ -770,6 +839,7 @@
     renderFocusHeld();
     renderAlerts();
     renderAudioControls();
+    renderSoundPacks();
     renderCustomSounds();
     renderContacts();
     renderKeywords();
@@ -777,6 +847,7 @@
     renderDrafts();
     renderNeedsReply();
     renderNotes();
+    renderThemeSwatches();
     renderTools();
     renderScheduleUI();
   }
@@ -817,6 +888,49 @@
 
   document.getElementById('btn-clear-alerts').addEventListener('click', () => Storage.clearAlerts());
   document.getElementById('btn-clear-held').addEventListener('click', () => Storage.clearFocusHeld());
+
+  // Export / Import shareable sound packs
+  document.getElementById('btn-export-pack').addEventListener('click', () => {
+    if (!Packs) return;
+    const packObj = Packs.buildShareableSoundPack({
+      name: `${Packs.getSoundPack(state.settings.soundPack).label} Custom`,
+      author: state.settings.myName || 'Refined WhatsApp User',
+      settings: state.settings,
+      customRecipes: state.settings.customSynthRecipes || {}
+    });
+    const blob = new Blob([JSON.stringify(packObj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `refined-whatsapp-sound-pack-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    const statusEl = document.getElementById('pack-status');
+    statusEl.textContent = 'Sound pack JSON exported — share it with friends!';
+    statusEl.classList.remove('hidden');
+  });
+
+  const importPackFile = document.getElementById('import-pack-file');
+  document.getElementById('btn-import-pack').addEventListener('click', () => importPackFile.click());
+  importPackFile.addEventListener('change', async () => {
+    const file = importPackFile.files && importPackFile.files[0];
+    const statusEl = document.getElementById('pack-status');
+    if (!file) return;
+    try {
+      const text = await file.text();
+      chrome.runtime.sendMessage({ type: 'APPLY_SOUND_PACK', packData: text }, (res) => {
+        statusEl.textContent = res && res.ok
+          ? `Imported & applied "${res.packName}"!`
+          : `Import failed: ${(res && res.error) || 'Invalid pack file.'}`;
+        statusEl.classList.remove('hidden');
+      });
+    } catch (err) {
+      statusEl.textContent = `Import failed: ${err.message}`;
+      statusEl.classList.remove('hidden');
+    } finally {
+      importPackFile.value = '';
+    }
+  });
 
   // Focus Sprint Timer buttons
   document.querySelectorAll('[data-sprint]').forEach((btn) => {

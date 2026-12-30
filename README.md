@@ -24,7 +24,7 @@
 
 <br />
 
-[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v3.1.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Privacy Policy**](https://najeebulhussan.github.io/refined-whatsapp/privacy.html) · [**CWS Kit**](CHROME_WEB_STORE.md)
+[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v3.2.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Privacy Policy**](https://najeebulhussan.github.io/refined-whatsapp/privacy.html) · [**CWS Kit**](CHROME_WEB_STORE.md)
 
 </div>
 
@@ -74,7 +74,7 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 
 ### Option A — Download Release *(Easiest, no Git needed)*
 
-1. Download **`refined-whatsapp-v3.1.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
+1. Download **`refined-whatsapp-v3.2.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
 2. Open Chrome and navigate to `chrome://extensions`.
 3. Enable **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the unzipped folder (containing `manifest.json`).
@@ -147,10 +147,10 @@ flowchart LR
 - [x] Auto Meeting Radar, Live Countdown HUD & 1-Click Calendar (Google / Outlook / `.ics`)
 - [x] 1-Click Local Catch-Up Digest + optional Gemini AI summary
 - [x] Spotlight Command Palette (`Alt+K`), Action Tasks & Safe Scheduled Drafts
-- [ ] Chrome Web Store publishing
-- [ ] Multi-language time parsing (`ES`, `FR`, `DE`, `UR`, `AR`, `PT`)
-- [ ] Shareable sound packs & custom color themes
-- [ ] More meeting platforms (Cal.com, Discord Stage, Around)
+- [ ] Chrome Web Store publishing *(CWS package & submission kit ready in [`CHROME_WEB_STORE.md`](CHROME_WEB_STORE.md))*
+- [x] Multi-language time parsing (`EN`, `ES`, `FR`, `DE`, `PT`, `UR` + Roman Urdu, `AR` + Arabic-Indic digits)
+- [x] Shareable sound packs (JSON Export/Import + 4 built-in packs) & 5 custom color themes
+- [x] More meeting platforms (Cal.com, Discord Stage, Around, Zoom Gov, Google Calendar, Slack Huddle, Gather)
 
 Have an idea? [Open a feature request](https://github.com/najeebulhussan/refined-whatsapp/issues/new/choose)!
 

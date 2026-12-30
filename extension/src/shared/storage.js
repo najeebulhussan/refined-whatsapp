@@ -71,6 +71,10 @@
         ...inSched,
         days: Array.isArray(inSched.days) ? inSched.days.slice() : baseSched.days.slice()
       },
+      customSynthRecipes:
+        incoming.customSynthRecipes && typeof incoming.customSynthRecipes === 'object' && !Array.isArray(incoming.customSynthRecipes)
+          ? { ...incoming.customSynthRecipes }
+          : {},
       keywords: Array.isArray(incoming.keywords) ? incoming.keywords : base.keywords.slice(),
       snippets: Array.isArray(incoming.snippets)
         ? incoming.snippets

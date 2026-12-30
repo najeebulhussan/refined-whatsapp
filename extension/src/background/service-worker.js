@@ -2,13 +2,14 @@
 
 importScripts(
   '../shared/constants.js',
+  '../shared/packs.js',
   '../shared/parser.js',
   '../shared/rules.js',
   '../shared/storage.js',
   '../shared/schedule.js'
 );
 
-const { Constants, Parser, Rules, Storage, Schedule } = globalThis.SmartWA;
+const { Constants, Packs, Parser, Rules, Storage, Schedule } = globalThis.SmartWA;
 const WHATSAPP_URL = 'https://web.whatsapp.com/*';
 const ICON_PATH = chrome.runtime.getURL('icons/icon128.png');
 const OFFSCREEN_URL = 'src/offscreen/offscreen.html';
@@ -97,20 +98,24 @@ async function playSound(sound, volume, maxDurationSec) {
   if (!sound || sound === 'silent') return;
   try {
     let resolvedMaxSec = maxDurationSec;
+    let recipe = null;
+    const all = await Storage.getAll();
     if (Constants.isCustomSound(sound) && resolvedMaxSec === undefined) {
-      const all = await Storage.getAll();
       const trackId = Constants.getCustomSoundId(sound);
       const meta = all.customSounds.find((t) => t.id === trackId);
       resolvedMaxSec = meta && typeof meta.maxDurationSec === 'number'
         ? meta.maxDurationSec
         : (typeof all.settings.customSoundMaxSec === 'number' ? all.settings.customSoundMaxSec : 6);
+    } else if (all.settings.customSynthRecipes && all.settings.customSynthRecipes[sound]) {
+      recipe = all.settings.customSynthRecipes[sound];
     }
     await ensureOffscreenDocument();
     await chrome.runtime.sendMessage({
       type: 'OFFSCREEN_PLAY_SOUND',
       sound,
       volume: typeof volume === 'number' ? volume : 0.75,
-      maxDurationSec: resolvedMaxSec
+      maxDurationSec: resolvedMaxSec,
+      recipe
     });
   } catch (err) {
     console.warn('SmartWA playSound failed:', err);
@@ -977,6 +982,30 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'STOP_TEST_SOUND': {
         await stopSound();
         return { ok: true };
+      }
+
+      case 'APPLY_SOUND_PACK': {
+        let pack = null;
+        if (msg.packId) {
+          pack = Packs.getSoundPack(msg.packId);
+        } else if (msg.packData) {
+          const check = Packs.validateSoundPack(msg.packData);
+          if (!check.ok) return { ok: false, error: check.error };
+          pack = check.pack;
+        }
+        if (!pack) return { ok: false, error: 'Sound pack not found.' };
+        const current = await Storage.getSettings();
+        const nextRecipes = {
+          ...(current.customSynthRecipes || {}),
+          ...(pack.recipes || {})
+        };
+        const next = await Storage.updateSettings({
+          soundPack: pack.id || 'custom',
+          ...pack.mapping,
+          customSynthRecipes: nextRecipes
+        });
+        await playSound(next.vipSound || 'chime', next.volume);
+        return { ok: true, settings: next, packName: pack.label || pack.name };
       }
 
       case 'AI_SUMMARIZE_CHAT': {

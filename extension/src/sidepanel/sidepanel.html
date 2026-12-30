@@ -151,6 +151,20 @@
         <div id="default-sounds-grid" class="sounds-grid"></div>
       </div>
 
+      <div class="card">
+        <div class="card-head">
+          <h2>Sound Packs</h2>
+        </div>
+        <p class="hint">Switch your entire alert vibe in 1 click, or export &amp; import shareable JSON sound packs.</p>
+        <div id="sound-packs-grid" class="packs-grid"></div>
+        <div class="form-row-left" style="margin-top: 8px; margin-bottom: 0;">
+          <button type="button" class="small-btn" id="btn-export-pack">Export Pack</button>
+          <button type="button" class="small-btn" id="btn-import-pack">Import Pack</button>
+          <input type="file" id="import-pack-file" accept="application/json" class="hidden">
+        </div>
+        <div id="pack-status" class="status-note hidden"></div>
+      </div>
+
       <div class="card card-accent-emerald">
         <div class="card-head">
           <h2>Custom Music &amp; Ringtones</h2>
@@ -281,6 +295,14 @@
         <div id="sim-result" class="sim-result hidden"></div>
       </div>
 
+      <div class="card card-accent-emerald">
+        <div class="card-head">
+          <h2>Color Theme</h2>
+        </div>
+        <p class="hint">Personalize the accent glow across Popup, Side Panel &amp; WhatsApp Web.</p>
+        <div id="theme-swatches" class="theme-swatches"></div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <h2>Reminder Preferences</h2>
@@ -392,6 +414,7 @@
   </main>
 
   <script src="../shared/constants.js"></script>
+  <script src="../shared/packs.js"></script>
   <script src="../shared/parser.js"></script>
   <script src="../shared/storage.js"></script>
   <script src="../shared/audio-db.js"></script>

@@ -4,6 +4,14 @@ All notable changes to **Refined WhatsApp** (formerly SmartWA) are documented in
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [3.2.0] — 2026-12-31
+
+### Added (Roadmap Complete)
+- **Multi-Language Time & Meeting Parsing** — detects relative times, `today`/`tomorrow` hints, and clock formats across **English, Spanish, French, German, Portuguese, Urdu (script + Roman Urdu), and Arabic** (including Arabic-Indic `٠-٩` / Eastern `۰-۹` digits).
+- **Expanded Meeting Platforms** — added **Cal.com**, **Discord / Discord Stage**, **Around**, **Zoom Gov**, **Google Calendar Appointments (`calendar.app.google`)**, **Slack Huddles**, and **Gather.town** (now 13+ platforms total).
+- **Built-In & Shareable Sound Packs** — 4 curated synth packs (**Studio Default**, **Zen Minimal**, **Retro Synth**, **Executive Bell**) plus **Export / Import JSON** sound pack sharing with strict schema validation.
+- **Custom Color Themes** — 5 live obsidian-glass accent themes (**Emerald**, **Ocean**, **Amethyst**, **Sunset**, **Rose**) synced instantaneously across Popup, Side Panel, and WhatsApp Web.
+
 ## [3.1.0] — 2026-12-30
 
 ### Changed (Chrome Web Store Publishing Compliance)

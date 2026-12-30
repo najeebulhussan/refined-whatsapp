@@ -171,3 +171,65 @@ test('buildCalendarUrl dispatches Google and Outlook providers', () => {
   assert.ok(Parser.buildCalendarUrl('outlook', evt).startsWith('https://outlook.live.com/'));
   assert.ok(Parser.buildCalendarUrl(undefined, evt).startsWith('https://calendar.google.com/'));
 });
+
+test('extractMeetingUrl detects expanded platforms (Cal.com, Discord, Around, Zoom Gov, Slack Huddle, Gather)', () => {
+  assert.equal(Parser.extractMeetingUrl('Book on https://cal.com/najeeb/30min').platform, 'Cal.com');
+  assert.equal(Parser.extractMeetingUrl('Stage: https://discord.gg/abc123').platform, 'Discord');
+  assert.equal(Parser.extractMeetingUrl('Join https://meet.around.co/team-room').platform, 'Around');
+  assert.equal(Parser.extractMeetingUrl('https://acme.zoomgov.com/j/123456789').platform, 'Zoom Gov');
+  assert.equal(Parser.extractMeetingUrl('https://calendar.app.google/xyz123').platform, 'Google Calendar');
+  assert.equal(Parser.extractMeetingUrl('https://app.slack.com/huddle/T123/C456').platform, 'Slack Huddle');
+  assert.equal(Parser.extractMeetingUrl('https://app.gather.town/app/abc/office').platform, 'Gather');
+});
+
+test('extractScheduledTime parses multi-language relative times (ES, FR, DE, PT, UR, AR)', () => {
+  // Spanish
+  assert.equal(Parser.extractScheduledTime('Reunión en 15 minutos', FIXED_NOW).scheduledAt, FIXED_NOW + 15 * 60000);
+  // French
+  assert.equal(Parser.extractScheduledTime('Appel dans 20 min', FIXED_NOW).scheduledAt, FIXED_NOW + 20 * 60000);
+  // German
+  assert.equal(Parser.extractScheduledTime('Termin in 30 Minuten', FIXED_NOW).scheduledAt, FIXED_NOW + 30 * 60000);
+  // Portuguese
+  assert.equal(Parser.extractScheduledTime('Reunião em meia hora', FIXED_NOW).scheduledAt, FIXED_NOW + 30 * 60000);
+  // Roman Urdu
+  assert.equal(Parser.extractScheduledTime('Call 10 min mein hai', FIXED_NOW).scheduledAt, FIXED_NOW + 10 * 60000);
+  assert.equal(Parser.extractScheduledTime('Meeting aadhe ghante baad', FIXED_NOW).scheduledAt, FIXED_NOW + 30 * 60000);
+  // Urdu script
+  assert.equal(Parser.extractScheduledTime('میٹنگ 15 منٹ میں شروع ہوگی', FIXED_NOW).scheduledAt, FIXED_NOW + 15 * 60000);
+  // Arabic with Arabic-Indic digits
+  assert.equal(Parser.extractScheduledTime('اجتماع بعد ١٠ دقائق', FIXED_NOW).scheduledAt, FIXED_NOW + 10 * 60000);
+  assert.equal(Parser.extractScheduledTime('مكالمة خلال نصف ساعة', FIXED_NOW).scheduledAt, FIXED_NOW + 30 * 60000);
+});
+
+test('extractScheduledTime parses multi-language clock times and tomorrow keywords', () => {
+  // French 16h30
+  const fr = new Date(Parser.extractScheduledTime('Réunion à 16h30', FIXED_NOW).scheduledAt);
+  assert.equal(fr.getHours(), 16);
+  assert.equal(fr.getMinutes(), 30);
+
+  // German 15 Uhr
+  const de = new Date(Parser.extractScheduledTime('Besprechung um 15 Uhr', FIXED_NOW).scheduledAt);
+  assert.equal(de.getHours(), 15);
+  assert.equal(de.getMinutes(), 0);
+
+  // Spanish mañana a las 9:30
+  const es = new Date(Parser.extractScheduledTime('Llamada mañana a las 9:30', FIXED_NOW).scheduledAt);
+  assert.equal(es.getDate(), 30);
+  assert.equal(es.getHours(), 9);
+  assert.equal(es.getMinutes(), 30);
+
+  // Roman Urdu kal 4 baje shaam
+  const rUr = new Date(Parser.extractScheduledTime('kal 4 baje shaam call hai', FIXED_NOW).scheduledAt);
+  assert.equal(rUr.getDate(), 30);
+  assert.equal(rUr.getHours(), 16);
+
+  // Urdu script کل 5 بجے شام
+  const ur = new Date(Parser.extractScheduledTime('کل 5 بجے شام میٹنگ ہے', FIXED_NOW).scheduledAt);
+  assert.equal(ur.getDate(), 30);
+  assert.equal(ur.getHours(), 17);
+
+  // Arabic غداً الساعة ٤ مساءً
+  const ar = new Date(Parser.extractScheduledTime('اجتماع غداً الساعة ٤ مساءً', FIXED_NOW).scheduledAt);
+  assert.equal(ar.getDate(), 30);
+  assert.equal(ar.getHours(), 16);
+});

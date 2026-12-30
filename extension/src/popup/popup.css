@@ -12,6 +12,31 @@
   --amber: #fbbf24;
   --coral: #f87171;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --glow-rgb: 0, 210, 160;
+}
+
+html[data-smartwa-theme="ocean"] {
+  --emerald: #38bdf8;
+  --emerald-deep: #0284c7;
+  --glow-rgb: 56, 189, 248;
+}
+
+html[data-smartwa-theme="amethyst"] {
+  --emerald: #a78bfa;
+  --emerald-deep: #7c3aed;
+  --glow-rgb: 167, 139, 250;
+}
+
+html[data-smartwa-theme="sunset"] {
+  --emerald: #fb923c;
+  --emerald-deep: #ea580c;
+  --glow-rgb: 251, 146, 60;
+}
+
+html[data-smartwa-theme="rose"] {
+  --emerald: #fb7185;
+  --emerald-deep: #e11d48;
+  --glow-rgb: 251, 113, 133;
 }
 
 * {

@@ -122,6 +122,9 @@
   async function render() {
     const all = await Storage.getAll();
     currentSettings = all.settings;
+    if (document.documentElement) {
+      document.documentElement.dataset.smartwaTheme = all.settings.theme || 'emerald';
+    }
 
     els.btnFocus.classList.toggle('is-on', Boolean(all.settings.focusMode));
     els.btnMute.classList.toggle('is-on', Boolean(all.settings.muteDefaultSound));
