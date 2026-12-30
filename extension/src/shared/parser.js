@@ -452,6 +452,29 @@
     return buildGoogleCalendarUrl(event);
   }
 
+  function normalizePhoneNumber(input) {
+    if (!input) return null;
+    const raw = String(input).trim();
+    // Reject obvious sentences / text containing letters
+    if (/[a-zA-Z]/.test(raw)) return null;
+    let digits = raw.replace(/\D/g, '');
+    if (raw.startsWith('00') && digits.startsWith('00')) {
+      digits = digits.slice(2);
+    }
+    if (digits.length < 7 || digits.length > 15) return null;
+    return digits;
+  }
+
+  function buildDirectChatUrl(phone, text = '') {
+    const digits = normalizePhoneNumber(phone);
+    if (!digits) return null;
+    const params = new URLSearchParams();
+    params.set('phone', digits);
+    const trimmed = String(text || '').trim();
+    if (trimmed) params.set('text', trimmed);
+    return `https://web.whatsapp.com/send?${params.toString()}`;
+  }
+
   const Parser = {
     extractMeetingUrl,
     extractScheduledTime,
@@ -461,6 +484,8 @@
     buildOutlookCalendarUrl,
     buildIcsContent,
     buildCalendarUrl,
+    normalizePhoneNumber,
+    buildDirectChatUrl,
     formatTimeLabel
   };
 

@@ -18,7 +18,9 @@
     focusTimerEnd: null,
     tasks: [],
     scheduledMessages: [],
-    dailyStats: { dateKey: '', focusMinutes: 0, blockedCount: 0, tasksCompleted: 0, meetingsTracked: 0 }
+    dailyStats: { dateKey: '', focusMinutes: 0, blockedCount: 0, tasksCompleted: 0, meetingsTracked: 0 },
+    folders: [],
+    bookmarks: []
   };
 
   let schedSelectedDays = new Set([1, 2, 3, 4, 5]);
@@ -822,6 +824,110 @@
     }
   }
 
+  function renderOnboarding() {
+    const card = document.getElementById('onboarding-card');
+    if (!card) return;
+    card.classList.toggle('hidden', Boolean(state.settings.onboardingDismissed));
+  }
+
+  function renderFolders() {
+    const list = document.getElementById('folders-list');
+    if (!list) return;
+    list.textContent = '';
+    const folders = Array.isArray(state.folders) ? state.folders : [];
+    if (folders.length === 0) {
+      list.appendChild(el('div', 'empty', 'No custom folders yet. Create one above to organize chats as filter tabs.'));
+      return;
+    }
+
+    for (const f of folders) {
+      const assignedCount = Object.values(state.contacts || {}).filter(
+        (c) => c && Array.isArray(c.folders) && c.folders.includes(f.id)
+      ).length;
+      const card = el('div', 'item');
+      const top = el('div', 'item-top');
+      const titleWrap = el('div', 'item-title');
+      const dot = el('span', 'folder-dot-inline');
+      dot.style.background = f.color || '#38bdf8';
+      titleWrap.appendChild(dot);
+      titleWrap.appendChild(document.createTextNode(`${f.icon || '📁'} ${f.name}`));
+      top.appendChild(titleWrap);
+      top.appendChild(el('span', `item-badge${f.allowInFocus ? ' vip' : ''}`, f.allowInFocus ? 'FOCUS VIP' : `${assignedCount} chat${assignedCount === 1 ? '' : 's'}`));
+      card.appendChild(top);
+
+      const acts = el('div', 'item-actions');
+      const toggleBtn = el('button', 'small-btn', f.allowInFocus ? 'Mute in Focus' : 'Break Focus');
+      toggleBtn.type = 'button';
+      toggleBtn.addEventListener('click', () => {
+        chrome.runtime.sendMessage({ type: 'UPDATE_FOLDER', id: f.id, patch: { allowInFocus: !f.allowInFocus } });
+      });
+      acts.appendChild(toggleBtn);
+
+      const delBtn = el('button', 'small-btn danger', 'Delete');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', () => {
+        chrome.runtime.sendMessage({ type: 'DELETE_FOLDER', id: f.id });
+      });
+      acts.appendChild(delBtn);
+
+      card.appendChild(acts);
+      list.appendChild(card);
+    }
+  }
+
+  function renderBookmarks() {
+    const list = document.getElementById('bookmarks-list');
+    const searchEl = document.getElementById('bookmark-search');
+    if (!list) return;
+    list.textContent = '';
+    const q = (searchEl ? searchEl.value : '').trim().toLowerCase();
+    const all = Array.isArray(state.bookmarks) ? state.bookmarks : [];
+    const items = q
+      ? all.filter((b) => (b.text || '').toLowerCase().includes(q) || (b.chatName || '').toLowerCase().includes(q))
+      : all;
+
+    if (items.length === 0) {
+      list.appendChild(el('div', 'empty', q ? 'No bookmarks match your search.' : 'No bookmarks yet. Highlight any message on WhatsApp Web and right-click → Bookmark selection.'));
+      return;
+    }
+
+    for (const b of items.slice(0, 50)) {
+      const card = el('div', 'item cat-vip');
+      const top = el('div', 'item-top');
+      top.appendChild(el('div', 'item-title', b.chatName || 'WhatsApp'));
+      top.appendChild(el('span', 'item-badge', formatRelativeTime(b.createdAt)));
+      card.appendChild(top);
+      card.appendChild(el('div', 'item-sub', b.text));
+
+      const acts = el('div', 'item-actions');
+      const copyBtn = el('button', 'small-btn accent', 'Copy');
+      copyBtn.type = 'button';
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(b.text);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+        } catch (_) {}
+      });
+      acts.appendChild(copyBtn);
+
+      if (b.chatName) {
+        const openBtn = el('button', 'small-btn', 'Open Chat');
+        openBtn.type = 'button';
+        openBtn.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'FOCUS_WHATSAPP_TAB', chatName: b.chatName }));
+        acts.appendChild(openBtn);
+      }
+
+      const delBtn = el('button', 'small-btn danger', 'Delete');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'DELETE_BOOKMARK', id: b.id }));
+      acts.appendChild(delBtn);
+
+      card.appendChild(acts);
+      list.appendChild(card);
+    }
+  }
+
   function renderAll() {
     if (document.documentElement) {
       document.documentElement.dataset.smartwaTheme = state.settings.theme || 'emerald';
@@ -832,6 +938,7 @@
 
     populateSoundSelect(document.getElementById('contact-sound'), true);
 
+    renderOnboarding();
     renderDailyStats();
     renderSprintCard();
     renderMeetings();
@@ -841,11 +948,13 @@
     renderAudioControls();
     renderSoundPacks();
     renderCustomSounds();
+    renderFolders();
     renderContacts();
     renderKeywords();
     renderTasks();
     renderDrafts();
     renderNeedsReply();
+    renderBookmarks();
     renderNotes();
     renderThemeSwatches();
     renderTools();
@@ -888,6 +997,51 @@
 
   document.getElementById('btn-clear-alerts').addEventListener('click', () => Storage.clearAlerts());
   document.getElementById('btn-clear-held').addEventListener('click', () => Storage.clearFocusHeld());
+
+  // Quick-Start onboarding card
+  document.getElementById('btn-dismiss-onboarding').addEventListener('click', () => {
+    chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { onboardingDismissed: true } });
+  });
+  document.getElementById('btn-onboard-sim').addEventListener('click', () => {
+    const toolsTab = document.querySelector('.tab[data-tab="tools"]');
+    if (toolsTab) toolsTab.click();
+    const sim = document.getElementById('form-sim');
+    if (sim) sim.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  // Custom Chat Folders form
+  document.getElementById('form-add-folder').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('folder-name').value.trim();
+    const icon = document.getElementById('folder-icon').value.trim() || '📁';
+    const color = document.getElementById('folder-color').value || '#38bdf8';
+    const allowInFocus = document.getElementById('folder-breakthrough').checked;
+    if (!name) return;
+    chrome.runtime.sendMessage({ type: 'CREATE_FOLDER', name, icon, color, allowInFocus });
+    e.target.reset();
+    document.getElementById('folder-icon').value = '📁';
+    document.getElementById('folder-color').value = '#38bdf8';
+  });
+
+  // Bookmarks live search
+  document.getElementById('bookmark-search').addEventListener('input', () => renderBookmarks());
+
+  // Quick Chat any phone number (no contact save)
+  document.getElementById('form-direct-chat').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const phone = document.getElementById('direct-phone').value.trim();
+    const text = document.getElementById('direct-text').value.trim();
+    const statusEl = document.getElementById('direct-status');
+    chrome.runtime.sendMessage({ type: 'OPEN_DIRECT_CHAT', phone, text }, (res) => {
+      statusEl.classList.remove('hidden');
+      if (res && res.ok) {
+        statusEl.textContent = 'Opening WhatsApp Web chat...';
+        e.target.reset();
+      } else {
+        statusEl.textContent = (res && res.error) || 'Enter a valid phone number with country code.';
+      }
+    });
+  });
 
   // Export / Import shareable sound packs
   document.getElementById('btn-export-pack').addEventListener('click', () => {

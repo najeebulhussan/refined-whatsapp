@@ -17,7 +17,9 @@
     focusHeld: [],
     tasks: [],
     scheduledMessages: [],
-    focusTimerEnd: null
+    focusTimerEnd: null,
+    folders: [],
+    bookmarks: []
   };
 
   let activeFilter = 'all';
@@ -364,6 +366,10 @@
         show = needsReplyKeys.has(info.key);
       } else if (activeFilter === 'snoozed') {
         show = snoozedKeys.has(info.key);
+      } else if (activeFilter.startsWith('folder:')) {
+        const fid = activeFilter.slice('folder:'.length);
+        const c = state.contacts[info.key];
+        show = Boolean(c && Array.isArray(c.folders) && c.folders.includes(fid));
       }
       row.classList.toggle('smartwa-chat-hidden', !show);
     }
@@ -371,9 +377,51 @@
     updateFilterBarUI();
   }
 
+  function syncFolderFilterPills(bar) {
+    if (!bar) return;
+    const spacer = bar.querySelector('.smartwa-bar-spacer');
+    bar.querySelectorAll('[data-folder-pill="1"]').forEach((n) => n.remove());
+    if (!spacer) return;
+
+    const folders = Array.isArray(state.folders) ? state.folders : [];
+    for (const f of folders) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'smartwa-pill is-folder';
+      btn.setAttribute('data-filter', `folder:${f.id}`);
+      btn.setAttribute('data-folder-pill', '1');
+      if (f.allowInFocus) btn.title = `${f.name} (breaks through Focus Mode)`;
+
+      const dot = document.createElement('span');
+      dot.className = 'smartwa-folder-dot';
+      dot.style.background = f.color || '#38bdf8';
+      btn.appendChild(dot);
+
+      btn.appendChild(document.createTextNode(`${f.icon || '📁'} ${f.name}`));
+
+      const count = document.createElement('span');
+      count.className = 'smartwa-pill-count';
+      const num = Object.values(state.contacts || {}).filter(
+        (c) => c && Array.isArray(c.folders) && c.folders.includes(f.id)
+      ).length;
+      count.textContent = num > 0 ? String(num) : '';
+      count.style.display = num > 0 ? 'inline-flex' : 'none';
+      btn.appendChild(count);
+
+      btn.addEventListener('click', () => {
+        activeFilter = `folder:${f.id}`;
+        applyChatFilter();
+      });
+      btn.classList.toggle('is-active', activeFilter === `folder:${f.id}`);
+      bar.insertBefore(btn, spacer);
+    }
+  }
+
   function updateFilterBarUI() {
     const bar = document.getElementById('smartwa-filter-bar');
     if (!bar) return;
+
+    syncFolderFilterPills(bar);
 
     const { vipKeys, meetingKeys, needsReplyKeys, snoozedKeys } = computeFilterCounts();
     const countMap = {
@@ -387,6 +435,7 @@
     bar.querySelectorAll('[data-filter]').forEach((btn) => {
       const f = btn.getAttribute('data-filter');
       btn.classList.toggle('is-active', f === activeFilter);
+      if (f && f.startsWith('folder:')) return;
       const countEl = btn.querySelector('.smartwa-pill-count');
       if (countEl) {
         const c = countMap[f];
@@ -664,6 +713,27 @@
     return btn;
   }
 
+  function exportActiveChatMarkdown(chatName, messages) {
+    if (!Digest || !Digest.formatTranscriptMarkdown) return;
+    const targetName = chatName || activeChatTitle || getActiveChatTitle() || 'WhatsApp Chat';
+    const list = Array.isArray(messages) ? messages : scrapeVisibleMainMessages();
+    const md = Digest.formatTranscriptMarkdown(targetName, list);
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${sanitizeFilename(targetName)}-transcript-${new Date().toISOString().slice(0, 10)}.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast({
+      category: 'work',
+      title: '📄 Transcript exported',
+      message: `Saved ${list.length} messages from ${targetName} as Markdown.`
+    });
+  }
+
   function renderDigestSection(parent, title, items, itemClass, renderContent) {
     if (!items || items.length === 0) return;
     const sec = document.createElement('div');
@@ -711,6 +781,16 @@
 
     const headActions = document.createElement('div');
     headActions.className = 'smartwa-digest-head-actions';
+
+    const exportBtn = document.createElement('button');
+    exportBtn.type = 'button';
+    exportBtn.className = 'smartwa-digest-export-btn';
+    exportBtn.title = 'Export visible chat transcript to Markdown (.md)';
+    exportBtn.textContent = '⬇ .md';
+    exportBtn.addEventListener('click', () => {
+      exportActiveChatMarkdown(chatName, messages);
+    });
+    headActions.appendChild(exportBtn);
 
     const aiBtn = document.createElement('button');
     aiBtn.type = 'button';
@@ -959,6 +1039,12 @@
       });
       actions.push({
         group: 'Actions',
+        label: `📄 Export Transcript (.md): ${activeChat}`,
+        sub: 'Markdown',
+        run: () => exportActiveChatMarkdown(activeChat)
+      });
+      actions.push({
+        group: 'Actions',
         label: `📅 Add Meeting to Calendar: ${activeChat}`,
         sub: '1-click Calendar',
         run: () => {
@@ -1003,8 +1089,32 @@
 
     items.push(...actions);
 
+    // Direct chat without saving contact when user types a phone number
+    const directDigits = Parser.normalizePhoneNumber && Parser.normalizePhoneNumber(query);
+    if (directDigits) {
+      items.unshift({
+        group: 'Quick Create',
+        label: `📞 Chat with +${directDigits} (No Save)`,
+        sub: 'Direct WhatsApp',
+        run: () => chrome.runtime.sendMessage({ type: 'OPEN_DIRECT_CHAT', phone: directDigits })
+      });
+    }
+
+    // Custom folders quick-filter jumps
+    for (const f of Array.isArray(state.folders) ? state.folders : []) {
+      items.push({
+        group: 'Folders',
+        label: `${f.icon || '📁'} Filter: ${f.name}`,
+        sub: f.allowInFocus ? 'Breaks Focus' : 'Chat Folder',
+        run: () => {
+          activeFilter = `folder:${f.id}`;
+          applyChatFilter();
+        }
+      });
+    }
+
     // Quick task creation when query is non-empty
-    if (query && query.trim().length >= 3) {
+    if (query && query.trim().length >= 3 && !directDigits) {
       const taskTitle = query.trim();
       items.push({
         group: 'Quick Create',
@@ -1297,6 +1407,56 @@
       );
     });
     wrap.appendChild(calBtn);
+
+    // Custom Folders popover button
+    const folderBtn = document.createElement('button');
+    folderBtn.type = 'button';
+    folderBtn.className = 'smartwa-hdr-btn';
+    folderBtn.title = 'Assign this chat to custom folders';
+    folderBtn.textContent = 'Folders';
+    folderBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (openPopover === 'folders') {
+        closePopovers();
+        return;
+      }
+      closePopovers();
+      openPopover = 'folders';
+      const key = Constants.normalizeKey(activeChatTitle);
+      const assigned = new Set((state.contacts[key] && state.contacts[key].folders) || []);
+
+      const pop = document.createElement('div');
+      pop.className = 'smartwa-popover';
+      const title = document.createElement('div');
+      title.className = 'smartwa-popover-title';
+      title.textContent = 'Assign to folders';
+      pop.appendChild(title);
+
+      const folders = Array.isArray(state.folders) ? state.folders : [];
+      if (folders.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.fontSize = '11.5px';
+        empty.style.color = 'var(--smartwa-muted)';
+        empty.textContent = 'No folders yet. Add one in Side Panel → Sounds.';
+        pop.appendChild(empty);
+      } else {
+        for (const f of folders) {
+          const lbl = document.createElement('label');
+          lbl.className = 'smartwa-folder-check';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = assigned.has(f.id);
+          chk.addEventListener('change', () => {
+            Storage.toggleContactFolder(activeChatTitle, f.id);
+          });
+          lbl.appendChild(chk);
+          lbl.appendChild(document.createTextNode(`${f.icon || '📁'} ${f.name}`));
+          pop.appendChild(lbl);
+        }
+      }
+      wrap.appendChild(pop);
+    });
+    wrap.appendChild(folderBtn);
 
     // Snooze button + popover
     const snoozeBtn = document.createElement('button');
@@ -1799,6 +1959,8 @@
     if (changes.tasks) state.tasks = changes.tasks.newValue || [];
     if (changes.scheduledMessages) state.scheduledMessages = changes.scheduledMessages.newValue || [];
     if (changes.focusTimerEnd) state.focusTimerEnd = changes.focusTimerEnd.newValue || null;
+    if (changes.folders) state.folders = changes.folders.newValue || [];
+    if (changes.bookmarks) state.bookmarks = changes.bookmarks.newValue || [];
     if (changes.customSounds) {
       state.customSounds = changes.customSounds.newValue || [];
       customSoundsChanged = true;

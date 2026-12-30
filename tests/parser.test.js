@@ -233,3 +233,20 @@ test('extractScheduledTime parses multi-language clock times and tomorrow keywor
   assert.equal(ar.getDate(), 30);
   assert.equal(ar.getHours(), 16);
 });
+
+test('normalizePhoneNumber and buildDirectChatUrl handle international formats safely', () => {
+  assert.equal(Parser.normalizePhoneNumber('+1 (555) 123-4567'), '15551234567');
+  assert.equal(Parser.normalizePhoneNumber('0092-300-1234567'), '923001234567');
+  assert.equal(Parser.normalizePhoneNumber('123'), null);
+  assert.equal(Parser.normalizePhoneNumber('call 555-1234'), null);
+
+  assert.equal(
+    Parser.buildDirectChatUrl('+92 300 1234567'),
+    'https://web.whatsapp.com/send?phone=923001234567'
+  );
+  assert.equal(
+    Parser.buildDirectChatUrl('+1 555 987 6543', 'Hi there!'),
+    'https://web.whatsapp.com/send?phone=15559876543&text=Hi+there%21'
+  );
+  assert.equal(Parser.buildDirectChatUrl('invalid'), null);
+});

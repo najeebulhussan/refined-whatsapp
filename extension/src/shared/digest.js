@@ -189,11 +189,32 @@
     };
   }
 
+  function formatTranscriptMarkdown(chatName, messages) {
+    const name = String(chatName || 'WhatsApp Chat').trim();
+    const list = Array.isArray(messages) ? messages : [];
+    const lines = [
+      `# Chat Transcript: ${name}`,
+      '',
+      `_Exported via Refined for WhatsApp Web on ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC (${list.length} messages)_`,
+      ''
+    ];
+    for (const m of list) {
+      if (!m || !m.text) continue;
+      const who = m.isOutgoing ? 'You' : String(m.sender || name);
+      const ts = m.timestamp ? ` _(${m.timestamp})_` : '';
+      const cleanText = String(m.text).replace(/\r?\n/g, '\n  ');
+      lines.push(`- **${who}**${ts}: ${cleanText}`);
+    }
+    lines.push('');
+    return lines.join('\n');
+  }
+
   const Digest = {
     parseWhatsAppPrePlainText,
     extractGeneralLinks,
     isMentionMatch,
-    buildLocalDigest
+    buildLocalDigest,
+    formatTranscriptMarkdown
   };
 
   root.SmartWA = root.SmartWA || {};

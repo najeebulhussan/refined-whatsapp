@@ -188,3 +188,39 @@ test('custom uploaded music tracks route properly for contacts and categories', 
   assert.equal(mtgRes.shouldPlaySound, true);
   assert.equal(mtgRes.suppressedByFocus, false);
 });
+
+test('custom folders with allowInFocus break through Focus Mode while normal folders stay suppressed', () => {
+  const folders = [
+    { id: 'fld_clients', name: 'Clients', allowInFocus: true },
+    { id: 'fld_social', name: 'Social', allowInFocus: false }
+  ];
+  const contacts = {
+    'acme corp': { name: 'Acme Corp', tier: 'normal', sound: 'default', folders: ['fld_clients'] },
+    'bowling club': { name: 'Bowling Club', tier: 'normal', sound: 'default', folders: ['fld_social'] }
+  };
+  const focusSettings = { ...Constants.DEFAULT_SETTINGS, focusMode: true };
+
+  const clientRes = Rules.evaluateIncomingMessage({
+    sender: 'Acme Corp',
+    text: 'Quick question on the invoice',
+    nowMs: FIXED_NOW,
+    settings: focusSettings,
+    contacts,
+    folders
+  });
+  assert.equal(clientRes.folderBreakthrough, true);
+  assert.equal(clientRes.suppressedByFocus, false);
+  assert.equal(clientRes.shouldPlaySound, true);
+
+  const socialRes = Rules.evaluateIncomingMessage({
+    sender: 'Bowling Club',
+    text: 'Friday night!',
+    nowMs: FIXED_NOW,
+    settings: focusSettings,
+    contacts,
+    folders
+  });
+  assert.equal(socialRes.folderBreakthrough, false);
+  assert.equal(socialRes.suppressedByFocus, true);
+  assert.equal(socialRes.shouldPlaySound, false);
+});

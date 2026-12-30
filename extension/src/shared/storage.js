@@ -96,8 +96,13 @@
       'focusTimerEnd',
       'tasks',
       'scheduledMessages',
-      'dailyStats'
+      'dailyStats',
+      'folders',
+      'bookmarks'
     ]);
+    const folders = Array.isArray(data.folders)
+      ? data.folders
+      : (Constants.DEFAULT_FOLDERS || []).map((f) => ({ ...f }));
     return {
       settings: mergeSettings(data.settings),
       contacts: data.contacts && typeof data.contacts === 'object' ? data.contacts : {},
@@ -111,7 +116,9 @@
       focusTimerEnd: typeof data.focusTimerEnd === 'number' ? data.focusTimerEnd : null,
       tasks: Array.isArray(data.tasks) ? data.tasks : [],
       scheduledMessages: Array.isArray(data.scheduledMessages) ? data.scheduledMessages : [],
-      dailyStats: normalizeDailyStats(data.dailyStats)
+      dailyStats: normalizeDailyStats(data.dailyStats),
+      folders,
+      bookmarks: Array.isArray(data.bookmarks) ? data.bookmarks : []
     };
   }
 
@@ -480,11 +487,95 @@
     return stats;
   }
 
+  async function addFolder(folder) {
+    const data = await storageGet(['folders']);
+    const list = Array.isArray(data.folders)
+      ? data.folders.slice()
+      : (Constants.DEFAULT_FOLDERS || []).map((f) => ({ ...f }));
+    const entry = {
+      id: folder.id || Constants.makeId('fld'),
+      name: String(folder.name || 'Folder').trim().slice(0, 24),
+      icon: String(folder.icon || '📁').trim().slice(0, 4) || '📁',
+      color: String(folder.color || '#38bdf8'),
+      allowInFocus: Boolean(folder.allowInFocus)
+    };
+    list.push(entry);
+    await storageSet({ folders: list.slice(0, 12) });
+    return entry;
+  }
+
+  async function updateFolder(id, patch) {
+    const data = await storageGet(['folders']);
+    const list = Array.isArray(data.folders)
+      ? data.folders.slice()
+      : (Constants.DEFAULT_FOLDERS || []).map((f) => ({ ...f }));
+    const idx = list.findIndex((f) => f.id === id);
+    if (idx === -1) return null;
+    list[idx] = { ...list[idx], ...(patch || {}) };
+    await storageSet({ folders: list });
+    return list[idx];
+  }
+
+  async function deleteFolder(id) {
+    const data = await storageGet(['folders', 'contacts']);
+    const list = (Array.isArray(data.folders) ? data.folders : []).filter((f) => f.id !== id);
+    const contacts = data.contacts && typeof data.contacts === 'object' ? { ...data.contacts } : {};
+    for (const [k, c] of Object.entries(contacts)) {
+      if (c && Array.isArray(c.folders) && c.folders.includes(id)) {
+        contacts[k] = { ...c, folders: c.folders.filter((x) => x !== id), updatedAt: Date.now() };
+      }
+    }
+    await storageSet({ folders: list, contacts });
+  }
+
+  async function toggleContactFolder(chatName, folderId) {
+    const key = Constants.normalizeKey(chatName);
+    if (!key || !folderId) return null;
+    const data = await storageGet(['contacts']);
+    const contacts = data.contacts && typeof data.contacts === 'object' ? { ...data.contacts } : {};
+    const existing = contacts[key] || {
+      name: String(chatName).trim(),
+      tier: 'normal',
+      sound: 'default',
+      note: '',
+      folders: [],
+      updatedAt: Date.now()
+    };
+    const curr = Array.isArray(existing.folders) ? existing.folders : [];
+    const nextFolders = curr.includes(folderId) ? curr.filter((x) => x !== folderId) : [...curr, folderId];
+    const next = { ...existing, folders: nextFolders, updatedAt: Date.now() };
+    contacts[key] = next;
+    await storageSet({ contacts });
+    return next;
+  }
+
+  async function addBookmark(bookmark) {
+    const data = await storageGet(['bookmarks']);
+    const list = Array.isArray(data.bookmarks) ? data.bookmarks.slice() : [];
+    const entry = {
+      id: bookmark.id || Constants.makeId('bm'),
+      text: String(bookmark.text || '').trim().slice(0, 600),
+      chatName: String(bookmark.chatName || '').trim(),
+      senderKey: Constants.normalizeKey(bookmark.chatName || ''),
+      createdAt: bookmark.createdAt || Date.now()
+    };
+    if (!entry.text) return null;
+    list.unshift(entry);
+    await storageSet({ bookmarks: list.slice(0, 150) });
+    return entry;
+  }
+
+  async function deleteBookmark(id) {
+    const data = await storageGet(['bookmarks']);
+    const next = (Array.isArray(data.bookmarks) ? data.bookmarks : []).filter((b) => b.id !== id);
+    await storageSet({ bookmarks: next });
+  }
+
   async function exportData() {
     const all = await getAll();
     return JSON.stringify(
       {
-        version: 3,
+        version: 4,
         exportedAt: new Date().toISOString(),
         ...all
       },
@@ -519,6 +610,8 @@
     if (parsed.dailyStats && typeof parsed.dailyStats === 'object') {
       patch.dailyStats = normalizeDailyStats(parsed.dailyStats);
     }
+    if (Array.isArray(parsed.folders)) patch.folders = parsed.folders.slice(0, 12);
+    if (Array.isArray(parsed.bookmarks)) patch.bookmarks = parsed.bookmarks.slice(0, 150);
     await storageSet(patch);
     return getAll();
   }
@@ -555,6 +648,12 @@
     updateScheduledMessage,
     deleteScheduledMessage,
     incrementDailyStat,
+    addFolder,
+    updateFolder,
+    deleteFolder,
+    toggleContactFolder,
+    addBookmark,
+    deleteBookmark,
     exportData,
     importData
   };

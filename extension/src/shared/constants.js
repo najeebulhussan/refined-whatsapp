@@ -78,6 +78,11 @@
     manualOverrideKey: null
   };
 
+  const DEFAULT_FOLDERS = [
+    { id: 'fld_work', name: 'Work', icon: '💼', color: '#38bdf8', allowInFocus: false },
+    { id: 'fld_clients', name: 'Clients', icon: '🤝', color: '#fbbf24', allowInFocus: true }
+  ];
+
   const DEFAULT_SETTINGS = {
     focusMode: false,
     muteDefaultSound: true,
@@ -85,6 +90,7 @@
     privacyBlur: false,
     desktopNotifications: true,
     inPageToasts: true,
+    onboardingDismissed: false,
     volume: 0.75,
     meetingLeadMinutes: 5,
     calendarProvider: 'google',
@@ -141,6 +147,7 @@
     DEFAULT_KEYWORDS,
     DEFAULT_SNIPPETS,
     DEFAULT_WORK_SCHEDULE,
+    DEFAULT_FOLDERS,
     DEFAULT_SETTINGS,
     CATEGORY_META,
     normalizeKey,

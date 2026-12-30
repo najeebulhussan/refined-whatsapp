@@ -24,7 +24,7 @@
 
 <br />
 
-[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v3.2.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Privacy Policy**](https://najeebulhussan.github.io/refined-whatsapp/privacy.html) · [**CWS Kit**](CHROME_WEB_STORE.md)
+[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v4.0.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Privacy Policy**](https://najeebulhussan.github.io/refined-whatsapp/privacy.html) · [**CWS Kit**](CHROME_WEB_STORE.md)
 
 </div>
 
@@ -64,7 +64,8 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 - **⚡ 1-Click Catch-Up Digest *(+ Optional BYOK Gemini AI)*** — Click **`Digest`** in any chat or group header to extract meetings, urgent messages, mentions, unanswered questions, shared links & top senders completely offline. Optionally paste your own Gemini API key in **Tools → Digest & Optional AI** for AI bullet summaries, action items & clickable reply chips.
 - **✅ Action Tasks & Right-Click Save** — Highlight any text inside WhatsApp Web and right-click → **Refined WhatsApp: Save selection as Task**, or click **`+ Task`** on items inside Digest and Needs Reply. Add priorities & due-time reminders.
 - **📨 Safe Scheduled Drafts** — Queue a message draft for a future time. When it's due, Refined WhatsApp chimes, notifies, and 1-click opens the chat and prefills the compose box so **you** stay in control and press Enter.
-- **🗂 Filter Bar, Snippets, Notes & Privacy Blur** — Filter chats (`All`, `★ VIP`, `Meetings`, `Reply`, `Snoozed`), pin per-chat context notes, type `/busy`, `/call`, `/join`, `/noted`, or `/later` for quick replies, and toggle hover-to-unblur **Privacy Blur** (`Alt+Shift+B`).
+- **🗂 Custom Chat Folders, Snippets, Notes & Privacy Blur** — Group chats into Telegram-style folder tabs (`Work`, `Clients`, or custom emoji/color folders that can break through Focus Mode), pin per-chat context notes, type `/busy`, `/call`, `/join`, `/noted`, or `/later` for quick replies, and toggle hover-to-unblur **Privacy Blur** (`Alt+Shift+B`).
+- **📞 Direct Chat (No Contact Save), Bookmarks Vault & Markdown Export** — Message any phone number without saving it (via Popup, Tools, or `Alt+K`), right-click to bookmark important messages into a searchable vault, and export chat transcripts to `.md` in 1 click.
 
 ---
 
@@ -74,7 +75,7 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 
 ### Option A — Download Release *(Easiest, no Git needed)*
 
-1. Download **`refined-whatsapp-v3.2.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
+1. Download **`refined-whatsapp-v4.0.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
 2. Open Chrome and navigate to `chrome://extensions`.
 3. Enable **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the unzipped folder (containing `manifest.json`).

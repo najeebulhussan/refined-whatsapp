@@ -194,6 +194,22 @@
     chrome.runtime.sendMessage({ type: 'FOCUS_WHATSAPP_TAB' }, () => window.close());
   });
 
+  document.getElementById('form-quick-chat').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('quick-phone');
+    const phone = input.value.trim();
+    if (!phone) return;
+    chrome.runtime.sendMessage({ type: 'OPEN_DIRECT_CHAT', phone }, (res) => {
+      if (res && res.ok) {
+        input.value = '';
+        window.close();
+      } else {
+        input.style.borderColor = '#f87171';
+        setTimeout(() => { input.style.borderColor = ''; }, 1600);
+      }
+    });
+  });
+
   chrome.storage.onChanged.addListener((_changes, area) => {
     if (area === 'local') render();
   });

@@ -437,6 +437,12 @@ function registerContextMenus() {
         contexts: ['selection'],
         documentUrlPatterns: ['https://web.whatsapp.com/*']
       });
+      chrome.contextMenus.create({
+        id: 'smartwa-bookmark',
+        title: 'Refined WhatsApp: Bookmark selection',
+        contexts: ['selection'],
+        documentUrlPatterns: ['https://web.whatsapp.com/*']
+      });
     });
   } catch (err) {
     console.warn('SmartWA contextMenus setup failed:', err);
@@ -498,7 +504,8 @@ async function handleIncomingMessage(payload) {
     text,
     nowMs: now,
     settings: all.settings,
-    contacts: all.contacts
+    contacts: all.contacts,
+    folders: all.folders
   });
 
   // Save meeting if detected (with deduplication)
@@ -646,7 +653,10 @@ chrome.runtime.onStartup.addListener(async () => {
 
 if (chrome.contextMenus && chrome.contextMenus.onClicked) {
   chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-    if (info.menuItemId !== 'smartwa-save-task') return;
+    const isTask = info.menuItemId === 'smartwa-save-task';
+    const isBookmark = info.menuItemId === 'smartwa-bookmark';
+    if (!isTask && !isBookmark) return;
+
     const selected = String(info.selectionText || '').trim();
     if (!selected) return;
 
@@ -658,20 +668,31 @@ if (chrome.contextMenus && chrome.contextMenus.onClicked) {
       } catch (_) {}
     }
 
-    await Storage.addTask({
-      title: selected.slice(0, 220),
-      chatName,
-      priority: 'normal'
-    });
-    await updateBadge();
-
-    if (tab && tab.id != null) {
-      chrome.tabs.sendMessage(tab.id, {
-        type: 'IN_PAGE_ALERT',
-        category: 'work',
-        title: '✓ Saved to Refined WhatsApp Tasks',
-        message: selected.slice(0, 120)
-      }).catch(() => {});
+    if (isTask) {
+      await Storage.addTask({
+        title: selected.slice(0, 220),
+        chatName,
+        priority: 'normal'
+      });
+      await updateBadge();
+      if (tab && tab.id != null) {
+        chrome.tabs.sendMessage(tab.id, {
+          type: 'IN_PAGE_ALERT',
+          category: 'work',
+          title: '✓ Saved to Refined WhatsApp Tasks',
+          message: selected.slice(0, 120)
+        }).catch(() => {});
+      }
+    } else if (isBookmark) {
+      await Storage.addBookmark({ text: selected, chatName });
+      if (tab && tab.id != null) {
+        chrome.tabs.sendMessage(tab.id, {
+          type: 'IN_PAGE_ALERT',
+          category: 'vip',
+          title: '📌 Saved to Bookmarks Vault',
+          message: selected.slice(0, 120)
+        }).catch(() => {});
+      }
     }
   });
 }
@@ -1183,6 +1204,59 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
       case 'FOCUS_WHATSAPP_TAB': {
         return await focusWhatsAppTab(msg.chatName);
+      }
+
+      case 'OPEN_DIRECT_CHAT': {
+        const url = Parser.buildDirectChatUrl(msg.phone, msg.text || '');
+        if (!url) {
+          return { ok: false, error: 'Enter a valid phone number with country code (7–15 digits).' };
+        }
+        const tabs = await getWhatsAppTabs();
+        if (tabs.length > 0 && tabs[0].id != null) {
+          const tab = tabs[0];
+          await chrome.tabs.update(tab.id, { url, active: true });
+          if (tab.windowId != null) {
+            await chrome.windows.update(tab.windowId, { focused: true });
+          }
+          return { ok: true, url, tabId: tab.id };
+        }
+        const created = await chrome.tabs.create({ url });
+        return { ok: true, url, tabId: created.id, created: true };
+      }
+
+      case 'CREATE_BOOKMARK': {
+        const bm = await Storage.addBookmark({ text: msg.text, chatName: msg.chatName || '' });
+        return bm ? { ok: true, bookmark: bm } : { ok: false, error: 'Empty bookmark text.' };
+      }
+
+      case 'DELETE_BOOKMARK': {
+        await Storage.deleteBookmark(msg.id);
+        return { ok: true };
+      }
+
+      case 'CREATE_FOLDER': {
+        const folder = await Storage.addFolder({
+          name: msg.name,
+          icon: msg.icon,
+          color: msg.color,
+          allowInFocus: msg.allowInFocus
+        });
+        return { ok: true, folder };
+      }
+
+      case 'UPDATE_FOLDER': {
+        const folder = await Storage.updateFolder(msg.id, msg.patch || {});
+        return { ok: true, folder };
+      }
+
+      case 'DELETE_FOLDER': {
+        await Storage.deleteFolder(msg.id);
+        return { ok: true };
+      }
+
+      case 'TOGGLE_CONTACT_FOLDER': {
+        const contact = await Storage.toggleContactFolder(msg.chatName, msg.folderId);
+        return { ok: true, contact };
       }
 
       case 'OPEN_SIDE_PANEL': {

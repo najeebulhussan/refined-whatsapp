@@ -153,6 +153,51 @@ html[data-smartwa-theme="rose"] body.dark {
   min-width: 4px;
 }
 
+.smartwa-folder-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.smartwa-folder-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--smartwa-text);
+  transition: background 0.12s var(--smartwa-ease);
+}
+
+.smartwa-folder-check:hover {
+  background: rgba(0, 210, 160, 0.12);
+}
+
+.smartwa-folder-check input[type="checkbox"] {
+  accent-color: var(--smartwa-accent);
+  margin: 0;
+}
+
+.smartwa-digest-export-btn {
+  padding: 5px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s var(--smartwa-ease);
+}
+
+.smartwa-digest-export-btn:hover {
+  background: rgba(56, 189, 248, 0.28);
+}
+
 /* --- Live Meeting Countdown HUD --- */
 #smartwa-meeting-hud {
   display: flex;

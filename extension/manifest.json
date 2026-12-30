@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Refined for WhatsApp Web",
   "short_name": "Refined WA",
-  "version": "3.2.0",
+  "version": "4.0.0",
   "description": "Focus Mode, custom MP3 alerts, meeting radar, 1-click calendar, Alt+K palette, group digest & privacy blur for WhatsApp Web.",
   "minimum_chrome_version": "116",
   "homepage_url": "https://najeebulhussan.github.io/refined-whatsapp/",

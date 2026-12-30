@@ -13,7 +13,7 @@
       </div>
       <div class="brand-text">
         <span class="brand-name">Refined WhatsApp</span>
-        <span class="brand-ver">v3</span>
+        <span class="brand-ver">v4</span>
       </div>
     </div>
     <div class="top-actions">
@@ -47,6 +47,21 @@
   <main class="content">
     <!-- TAB 1: RADAR -->
     <section class="panel is-active" id="tab-radar">
+      <div class="card card-accent-emerald hidden" id="onboarding-card">
+        <div class="card-head">
+          <h2>Quick Start</h2>
+          <button type="button" class="small-btn" id="btn-dismiss-onboarding">Got it</button>
+        </div>
+        <ol class="onboard-list">
+          <li>Open any chat on WhatsApp Web and click <strong>☆ VIP</strong> or <strong>Folders</strong> in the header.</li>
+          <li>Press <code>Alt+K</code> inside WhatsApp Web to launch the <strong>Command Palette</strong>.</li>
+          <li>Highlight any message and right-click to save as a <strong>Task</strong> or <strong>Bookmark</strong>.</li>
+        </ol>
+        <div class="form-row-left" style="margin-bottom: 0;">
+          <button type="button" class="small-btn accent" id="btn-onboard-sim">Try Simulator</button>
+        </div>
+      </div>
+
       <div class="stats-strip">
         <div class="mini-stat is-emerald">
           <div class="mini-stat-val" id="dstat-focus">0m</div>
@@ -193,6 +208,30 @@
 
       <div class="card">
         <div class="card-head">
+          <h2>Custom Chat Folders</h2>
+        </div>
+        <p class="hint">Group chats into custom tabs inside WhatsApp Web's filter bar. Folders marked <strong>Focus Breakthrough</strong> bypass Focus Mode.</p>
+        <form id="form-add-folder" class="sub-form">
+          <div class="form-grid-2">
+            <input type="text" id="folder-name" placeholder="Folder name (e.g. Family)" required>
+            <div class="form-grid-2">
+              <input type="text" id="folder-icon" value="📁" maxlength="4" placeholder="Emoji">
+              <input type="color" id="folder-color" value="#38bdf8" title="Folder dot color">
+            </div>
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="folder-breakthrough">
+            <span>Break through Focus Mode</span>
+          </label>
+          <div class="form-row">
+            <button type="submit" class="small-btn accent">Add Folder</button>
+          </div>
+        </form>
+        <div id="folders-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
           <h2>Contacts &amp; VIP Rules</h2>
         </div>
         <form id="form-add-contact" class="sub-form">
@@ -272,6 +311,15 @@
 
       <div class="card">
         <div class="card-head">
+          <h2>Bookmarks Vault</h2>
+        </div>
+        <p class="hint">Highlight any text on WhatsApp Web and right-click → <strong>Bookmark selection</strong> to save quotes, addresses, or codes.</p>
+        <input type="text" id="bookmark-search" placeholder="Search bookmarks..." style="margin-bottom: 8px;">
+        <div id="bookmarks-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
           <h2>Contact Notes</h2>
         </div>
         <div id="notes-list" class="list"></div>
@@ -293,6 +341,21 @@
           </div>
         </form>
         <div id="sim-result" class="sim-result hidden"></div>
+      </div>
+
+      <div class="card card-accent-sky">
+        <div class="card-head">
+          <h2>Quick Chat Any Number</h2>
+        </div>
+        <p class="hint">Open a WhatsApp chat directly with any phone number — no need to save it in your contacts first.</p>
+        <form id="form-direct-chat" class="sub-form">
+          <input type="text" id="direct-phone" placeholder="Phone with country code (e.g. +92 300 1234567)" required>
+          <input type="text" id="direct-text" placeholder="Optional first message">
+          <div class="form-row">
+            <button type="submit" class="small-btn accent">Open Chat ↗</button>
+          </div>
+        </form>
+        <div id="direct-status" class="status-note hidden"></div>
       </div>
 
       <div class="card card-accent-emerald">

@@ -4,6 +4,15 @@ All notable changes to **Refined WhatsApp** (formerly SmartWA) are documented in
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [4.0.0] — 2026-12-31
+
+### Added (Power Suite — Zero New Permissions!)
+- **Custom Chat Folders** — Telegram-style folder tabs (`Work`, `Clients`, or your own with emoji & color) right inside WhatsApp Web's filter bar. Assign chats via the new **`Folders`** chat header popover and mark any folder **Break through Focus Mode**.
+- **Chat Any Phone Number Without Saving** — Open a direct WhatsApp chat from the **Popup**, **Side Panel → Tools**, or simply by typing any phone number into the **`Alt+K` Command Palette**.
+- **Searchable Bookmarks Vault** — Right-click any selected message on WhatsApp Web → **Refined WhatsApp: Bookmark selection**; search, copy, or jump back to the chat from **Tasks → Bookmarks Vault**.
+- **1-Click Chat Transcript Export (`.md`)** — Export visible chat messages cleanly to Markdown from inside **Catch-Up Digest** (`⬇ .md`) or the **`Alt+K` Command Palette**.
+- **First-Run Quick-Start Card** — Compact, dismissible onboarding card on the Radar tab with a 1-click shortcut to the Simulator.
+
 ## [3.2.0] — 2026-12-31
 
 ### Added (Roadmap Complete)

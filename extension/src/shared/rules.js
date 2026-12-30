@@ -8,7 +8,7 @@
     (root.SmartWA && root.SmartWA.Parser) ||
     (typeof require !== 'undefined' ? require('./parser.js') : null);
 
-  function evaluateIncomingMessage({ sender, text, nowMs = Date.now(), settings, contacts }) {
+  function evaluateIncomingMessage({ sender, text, nowMs = Date.now(), settings, contacts, folders = [] }) {
     const mergedSettings = {
       ...Constants.DEFAULT_SETTINGS,
       ...(settings || {})
@@ -17,6 +17,12 @@
     const contact = (contacts && contacts[key]) || null;
     const contactTier = (contact && contact.tier) || 'normal';
     const hasCustomSound = Boolean(contact && contact.sound && contact.sound !== 'default');
+    const contactFolderIds = contact && Array.isArray(contact.folders) ? contact.folders : [];
+    const folderBreakthrough = Boolean(
+      contactFolderIds.length > 0 &&
+      Array.isArray(folders) &&
+      folders.some((f) => f && f.allowInFocus && contactFolderIds.includes(f.id))
+    );
 
     const parsed = Parser.parseMessage(text, {
       nowMs,
@@ -53,7 +59,12 @@
       sound = mergedSettings.defaultSound || 'soft';
     }
 
-    const isHighPriority = category === 'meeting' || category === 'urgent' || category === 'vip' || contactTier === 'vip';
+    const isHighPriority =
+      category === 'meeting' ||
+      category === 'urgent' ||
+      category === 'vip' ||
+      contactTier === 'vip' ||
+      folderBreakthrough;
     let shouldPlaySound = sound !== 'silent';
     let shouldNotify = Boolean(mergedSettings.desktopNotifications) && (isHighPriority || (hasCustomSound && sound !== 'silent'));
     let shouldToast = Boolean(mergedSettings.inPageToasts) && isHighPriority;
@@ -77,7 +88,8 @@
       shouldToast,
       suppressedByFocus,
       parsed,
-      contactTier
+      contactTier,
+      folderBreakthrough
     };
   }
 

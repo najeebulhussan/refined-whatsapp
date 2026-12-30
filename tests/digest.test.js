@@ -82,3 +82,13 @@ test('buildLocalDigest categorizes meetings, urgent, mentions, links, unanswered
   assert.ok(d.headline.includes('7 messages'));
   assert.ok(d.headline.includes('1 meeting'));
 });
+
+test('formatTranscriptMarkdown outputs clean readable Markdown transcript', () => {
+  const md = Digest.formatTranscriptMarkdown('Product Team', [
+    { isOutgoing: false, sender: 'Alex', timestamp: '10:05 AM', text: 'Ready for review?' },
+    { isOutgoing: true, sender: 'You', timestamp: '10:06 AM', text: 'Yes, sharing now.' }
+  ]);
+  assert.ok(md.startsWith('# Chat Transcript: Product Team\n'));
+  assert.ok(md.includes('- **Alex** _(10:05 AM)_: Ready for review?'));
+  assert.ok(md.includes('- **You** _(10:06 AM)_: Yes, sharing now.'));
+});
