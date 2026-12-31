@@ -3,13 +3,14 @@
 importScripts(
   '../shared/constants.js',
   '../shared/packs.js',
+  '../shared/timezone.js',
   '../shared/parser.js',
   '../shared/rules.js',
   '../shared/storage.js',
   '../shared/schedule.js'
 );
 
-const { Constants, Packs, Parser, Rules, Storage, Schedule } = globalThis.SmartWA;
+const { Constants, Packs, Timezone, Parser, Rules, Storage, Schedule } = globalThis.SmartWA;
 const WHATSAPP_URL = 'https://web.whatsapp.com/*';
 const ICON_PATH = chrome.runtime.getURL('icons/icon128.png');
 const OFFSCREEN_URL = 'src/offscreen/offscreen.html';
@@ -346,8 +347,9 @@ async function updateBadge() {
     const dueSnoozes = all.snoozes.filter((s) => !s.done && s.triggered).length;
     const dueTasks = all.tasks.filter((t) => !t.done && t.dueAt && t.dueAt <= now).length;
     const dueDrafts = all.scheduledMessages.filter((s) => !s.sent && s.triggered).length;
+    const dueWaiting = (all.waitingOn || []).filter((w) => !w.resolved && w.triggered).length;
 
-    const total = upcomingMeetings + highNeedsReply + dueSnoozes + dueTasks + dueDrafts;
+    const total = upcomingMeetings + highNeedsReply + dueSnoozes + dueTasks + dueDrafts + dueWaiting;
 
     if (total > 0) {
       await chrome.action.setBadgeText({ text: String(total > 99 ? '99+' : total) });
@@ -407,6 +409,14 @@ function scheduleDraftAlarm(draft) {
   }
 }
 
+function scheduleWaitingAlarm(item) {
+  if (!item || item.resolved) return;
+  chrome.alarms.clear(`waiting::${item.id}`);
+  if (!item.triggered && item.dueAt && item.dueAt > Date.now() + 1000) {
+    chrome.alarms.create(`waiting::${item.id}`, { when: item.dueAt });
+  }
+}
+
 async function reconcileAlarms() {
   const all = await Storage.getAll();
   for (const m of all.meetings) {
@@ -420,6 +430,9 @@ async function reconcileAlarms() {
   }
   for (const d of all.scheduledMessages) {
     scheduleDraftAlarm(d);
+  }
+  for (const w of all.waitingOn || []) {
+    scheduleWaitingAlarm(w);
   }
   if (all.focusTimerEnd && all.focusTimerEnd > Date.now() + 1000) {
     chrome.alarms.create('focus-timer::end', { when: all.focusTimerEnd });
@@ -440,6 +453,12 @@ function registerContextMenus() {
       chrome.contextMenus.create({
         id: 'smartwa-bookmark',
         title: 'Refined WhatsApp: Bookmark selection',
+        contexts: ['selection'],
+        documentUrlPatterns: ['https://web.whatsapp.com/*']
+      });
+      chrome.contextMenus.create({
+        id: 'smartwa-wait-24h',
+        title: 'Refined WhatsApp: Nudge if no reply in 24h',
         contexts: ['selection'],
         documentUrlPatterns: ['https://web.whatsapp.com/*']
       });
@@ -508,6 +527,23 @@ async function handleIncomingMessage(payload) {
     folders: all.folders
   });
 
+  // Auto-cancel active "Waiting on Them" follow-up nudges when they reply
+  if (!simulated) {
+    const resolvedIds = await Storage.resolveWaitingOnBySender(sender);
+    if (resolvedIds.length > 0) {
+      for (const wid of resolvedIds) {
+        chrome.alarms.clear(`waiting::${wid}`);
+      }
+      await broadcastToWhatsAppTabs({
+        type: 'IN_PAGE_ALERT',
+        category: 'work',
+        title: `✅ ${sender} replied`,
+        message: `${resolvedIds.length} follow-up nudge${resolvedIds.length === 1 ? '' : 's'} auto-canceled.`,
+        chatName: sender
+      });
+    }
+  }
+
   // Save meeting if detected (with deduplication)
   let savedMeeting = null;
   if (decision.parsed.isMeeting) {
@@ -536,6 +572,8 @@ async function handleIncomingMessage(payload) {
         timeLabel: decision.parsed.timeInfo
           ? decision.parsed.timeInfo.label
           : Parser.formatTimeLabel(scheduledAt),
+        sourceTz: (decision.parsed.timeInfo && decision.parsed.timeInfo.sourceTz) || (decision.resolvedTimezone && decision.resolvedTimezone.timeZone) || '',
+        dualLabel: (decision.parsed.timeInfo && decision.parsed.timeInfo.dualLabel) || '',
         manual: false
       });
       scheduleMeetingAlarms(savedMeeting, all.settings.meetingLeadMinutes);
@@ -655,7 +693,8 @@ if (chrome.contextMenus && chrome.contextMenus.onClicked) {
   chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     const isTask = info.menuItemId === 'smartwa-save-task';
     const isBookmark = info.menuItemId === 'smartwa-bookmark';
-    if (!isTask && !isBookmark) return;
+    const isWait = info.menuItemId === 'smartwa-wait-24h';
+    if (!isTask && !isBookmark && !isWait) return;
 
     const selected = String(info.selectionText || '').trim();
     if (!selected) return;
@@ -691,6 +730,22 @@ if (chrome.contextMenus && chrome.contextMenus.onClicked) {
           category: 'vip',
           title: '📌 Saved to Bookmarks Vault',
           message: selected.slice(0, 120)
+        }).catch(() => {});
+      }
+    } else if (isWait) {
+      const entry = await Storage.addWaitingOn({
+        chatName: chatName || 'Chat',
+        note: selected.slice(0, 140),
+        dueAt: Date.now() + 24 * 60 * 60 * 1000
+      });
+      scheduleWaitingAlarm(entry);
+      await updateBadge();
+      if (tab && tab.id != null) {
+        chrome.tabs.sendMessage(tab.id, {
+          type: 'IN_PAGE_ALERT',
+          category: 'work',
+          title: `⏳ Waiting on ${chatName || 'reply'}`,
+          message: 'Will nudge you in 24h if they haven\'t replied (auto-cancels on reply).'
         }).catch(() => {});
       }
     }
@@ -888,6 +943,37 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
       chatName: draft.chatName
     });
     await updateBadge();
+  } else if (kind === 'waiting') {
+    const item = (all.waitingOn || []).find((w) => w.id === id);
+    if (!item || item.resolved) return;
+
+    await playSound(all.settings.snoozeSound || 'radar', all.settings.volume);
+    await Storage.updateWaitingOn(item.id, { triggered: true });
+
+    const title = `⏳ No reply yet: ${item.chatName}`;
+    const message = item.note || 'Follow up on your message — they haven\'t replied yet.';
+
+    await showNotification({
+      id: `waiting_${item.id}_${Date.now()}`,
+      title,
+      message: message.slice(0, 180),
+      buttons: [{ title: 'Open Chat' }, { title: 'Snooze 4h' }],
+      requireInteraction: true,
+      meta: {
+        kind: 'waiting',
+        waitingId: item.id,
+        chatName: item.chatName
+      }
+    });
+
+    await broadcastToWhatsAppTabs({
+      type: 'IN_PAGE_ALERT',
+      category: 'vip',
+      title,
+      message: message.slice(0, 140),
+      chatName: item.chatName
+    });
+    await updateBadge();
   }
 });
 
@@ -929,6 +1015,12 @@ chrome.notifications.onButtonClicked.addListener(async (notifId, btnIdx) => {
         triggered: false
       });
       if (updated) scheduleDraftAlarm(updated);
+    } else if (meta.kind === 'waiting' && meta.waitingId) {
+      const updated = await Storage.updateWaitingOn(meta.waitingId, {
+        dueAt: Date.now() + 4 * 60 * 60 * 1000,
+        triggered: false
+      });
+      if (updated) scheduleWaitingAlarm(updated);
     } else {
       const snooze = await Storage.addSnooze({
         chatName: meta.chatName || 'Meeting Reminder',
@@ -1146,12 +1238,56 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           platform: parsedLink ? parsedLink.platform : null,
           snippet: msg.snippet || '',
           scheduledAt,
-          timeLabel: Parser.formatTimeLabel(scheduledAt),
+          timeLabel: msg.timeLabel || Parser.formatTimeLabel(scheduledAt),
+          sourceTz: msg.sourceTz || '',
+          dualLabel: msg.dualLabel || '',
           manual: true
         });
         scheduleMeetingAlarms(meeting, settings.meetingLeadMinutes);
         await updateBadge();
         return { ok: true, meeting };
+      }
+
+      case 'CREATE_WAITING_ON': {
+        const entry = await Storage.addWaitingOn({
+          chatName: msg.chatName || 'Chat',
+          note: msg.note || '',
+          dueAt: typeof msg.dueAt === 'number' && Number.isFinite(msg.dueAt)
+            ? msg.dueAt
+            : Date.now() + (msg.hours || 24) * 60 * 60 * 1000
+        });
+        scheduleWaitingAlarm(entry);
+        await updateBadge();
+        return { ok: true, waiting: entry };
+      }
+
+      case 'RESOLVE_WAITING_ON': {
+        chrome.alarms.clear(`waiting::${msg.id}`);
+        const updated = await Storage.updateWaitingOn(msg.id, {
+          resolved: true,
+          resolvedReason: 'manual',
+          resolvedAt: Date.now()
+        });
+        await updateBadge();
+        return { ok: true, waiting: updated };
+      }
+
+      case 'SNOOZE_WAITING_ON': {
+        const mins = msg.minutes || 240;
+        const updated = await Storage.updateWaitingOn(msg.id, {
+          dueAt: Date.now() + mins * 60 * 1000,
+          triggered: false
+        });
+        if (updated) scheduleWaitingAlarm(updated);
+        await updateBadge();
+        return { ok: true, waiting: updated };
+      }
+
+      case 'DELETE_WAITING_ON': {
+        chrome.alarms.clear(`waiting::${msg.id}`);
+        await Storage.deleteWaitingOn(msg.id);
+        await updateBadge();
+        return { ok: true };
       }
 
       case 'CANCEL_ALARM_ENTITY': {
@@ -1239,7 +1375,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
           name: msg.name,
           icon: msg.icon,
           color: msg.color,
-          allowInFocus: msg.allowInFocus
+          allowInFocus: msg.allowInFocus,
+          timezone: msg.timezone || ''
         });
         return { ok: true, folder };
       }

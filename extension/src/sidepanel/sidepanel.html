@@ -13,7 +13,7 @@
       </div>
       <div class="brand-text">
         <span class="brand-name">Refined WhatsApp</span>
-        <span class="brand-ver">v4</span>
+        <span class="brand-ver">v5</span>
       </div>
     </div>
     <div class="top-actions">
@@ -79,6 +79,14 @@
           <div class="mini-stat-val" id="dstat-tasks">0</div>
           <div class="mini-stat-lbl">Done</div>
         </div>
+      </div>
+
+      <div class="card card-accent-sky" id="world-clock-card">
+        <div class="card-head">
+          <h2>World Clock</h2>
+          <span class="item-badge" id="world-clock-home-lbl">Local</span>
+        </div>
+        <div id="world-clock-strip" class="world-clock-strip"></div>
       </div>
 
       <div class="card card-accent-emerald">
@@ -223,6 +231,7 @@
             <input type="checkbox" id="folder-breakthrough">
             <span>Break through Focus Mode</span>
           </label>
+          <select id="folder-timezone" title="Default timezone for chats in this folder"></select>
           <div class="form-row">
             <button type="submit" class="small-btn accent">Add Folder</button>
           </div>
@@ -240,6 +249,7 @@
             <select id="contact-tier"></select>
             <select id="contact-sound"></select>
           </div>
+          <select id="contact-timezone" title="Timezone for this chat (overrides folder)"></select>
           <div class="form-row">
             <button type="submit" class="small-btn accent">Save Rule</button>
           </div>
@@ -300,6 +310,30 @@
           </div>
         </form>
         <div id="drafts-list" class="list"></div>
+      </div>
+
+      <div class="card card-accent-amber">
+        <div class="card-head">
+          <h2>Waiting on Them</h2>
+          <button type="button" class="small-btn accent" id="btn-toggle-add-wait">+ Nudge</button>
+        </div>
+        <p class="hint">Auto-canceling follow-ups: if they reply before the timer fires, the nudge clears automatically.</p>
+        <form id="form-add-wait" class="sub-form hidden">
+          <input type="text" id="wait-chat" placeholder="Exact chat/group name" required>
+          <input type="text" id="wait-note" placeholder="What are you waiting on? (e.g. Proposal feedback)">
+          <select id="wait-hours">
+            <option value="4">Nudge in 4 hours</option>
+            <option value="12">Nudge in 12 hours</option>
+            <option value="24" selected>Nudge in 24 hours</option>
+            <option value="48">Nudge in 48 hours</option>
+            <option value="72">Nudge in 3 days</option>
+          </select>
+          <div class="form-row">
+            <button type="button" class="small-btn" id="btn-cancel-add-wait">Cancel</button>
+            <button type="submit" class="small-btn accent">Start Nudge</button>
+          </div>
+        </form>
+        <div id="waiting-list" class="list"></div>
       </div>
 
       <div class="card">
@@ -366,9 +400,24 @@
         <div id="theme-swatches" class="theme-swatches"></div>
       </div>
 
+      <div class="card card-accent-sky">
+        <div class="card-head">
+          <h2>Timezones &amp; World Clock</h2>
+        </div>
+        <p class="hint">Great for remote work across timezones (e.g. Pakistan ↔ Texas). Meetings automatically show dual times with DST handling.</p>
+        <label class="field">
+          <span>Your Home Timezone</span>
+          <select id="sel-home-tz"></select>
+        </label>
+        <div class="field">
+          <span>Pinned World Clock Zones (max 6)</span>
+          <div id="world-clock-picker" class="chips-wrap"></div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-head">
-          <h2>Reminder Preferences</h2>
+          <h2>Reminder &amp; Stealth Privacy</h2>
         </div>
         <label class="field">
           <span>Meeting pre-alert lead time</span>
@@ -395,13 +444,25 @@
           <input type="checkbox" id="chk-inpage-toast">
           <span>Show in-page toast cards in WhatsApp Web</span>
         </label>
+        <label class="check-row">
+          <input type="checkbox" id="chk-vip-tab-count">
+          <span>Show only VIP/Urgent count in browser tab title</span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="chk-stealth-tab">
+          <span>Stealth Tab Mode when Privacy Blur is ON (Boss Key)</span>
+        </label>
+        <label class="field">
+          <span>Stealth tab title</span>
+          <input type="text" id="inp-stealth-title" placeholder="Workspace Notes">
+        </label>
       </div>
 
       <div class="card">
         <div class="card-head">
           <h2>Quick Reply Snippets</h2>
         </div>
-        <p class="hint">Type <code>/trigger</code> inside any WhatsApp chat box to insert instantly.</p>
+        <p class="hint">Type <code>/trigger</code> inside any WhatsApp chat box to insert. Smart variables: <code>{{name}}</code>, <code>{{their_time}}</code>, <code>{{my_time}}</code>, <code>{{their_now}}</code>, <code>{{focus_end}}</code>.</p>
         <form id="form-add-snippet" class="sub-form">
           <input type="text" id="snip-trigger" placeholder="/trigger (e.g. /eta)" required>
           <input type="text" id="snip-text" placeholder="Reply text" required>
@@ -478,6 +539,7 @@
 
   <script src="../shared/constants.js"></script>
   <script src="../shared/packs.js"></script>
+  <script src="../shared/timezone.js"></script>
   <script src="../shared/parser.js"></script>
   <script src="../shared/storage.js"></script>
   <script src="../shared/audio-db.js"></script>

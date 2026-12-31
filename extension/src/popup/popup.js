@@ -67,7 +67,7 @@
 
     const sub = document.createElement('div');
     sub.className = 'mtg-sub';
-    sub.textContent = `${Parser.formatTimeLabel(m.scheduledAt)} · from ${m.sender}`;
+    sub.textContent = `${m.dualLabel || Parser.formatTimeLabel(m.scheduledAt)} · from ${m.sender}`;
     els.meetingCard.appendChild(sub);
 
     const acts = document.createElement('div');

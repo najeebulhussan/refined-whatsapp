@@ -24,7 +24,7 @@
 
 <br />
 
-[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v4.0.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Privacy Policy**](https://najeebulhussan.github.io/refined-whatsapp/privacy.html) · [**CWS Kit**](CHROME_WEB_STORE.md)
+[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v5.0.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Privacy Policy**](https://najeebulhussan.github.io/refined-whatsapp/privacy.html) · [**CWS Kit**](CHROME_WEB_STORE.md)
 
 </div>
 
@@ -57,7 +57,11 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 
 ## ✨ Everything Refined WhatsApp Gives You
 
-- **⌘ Spotlight Command Palette (`Alt+K`)** — Jump to VIP chats, open upcoming meetings, toggle Focus/Blur, run a Focus Sprint, trigger Catch-Up Digest, insert snippets, or create a task without touching the mouse.
+- **🌍 Smart Multi-Timezone Engine, Live Contact Clock & World Clock** — Assign timezones per chat or per folder (e.g. `Clients` → Texas `America/Chicago`, home → Pakistan `Asia/Karachi`), detect inline timezones (`CST/CDT`, `EST`, `PST`, `UK`, `GST`, `PKT`, `IST`, `UTC`) with automatic DST handling, see dual times on meeting pills/HUD/Radar (`4:00 PM CDT → 2:00 AM PKT`), check a contact's live day/night clock in the header with **"Schedule Draft for their 9 AM"**, and pin your key zones in the Side Panel **World Clock**.
+- **⏳ "Waiting on Them" Auto-Canceling Follow-Up Nudges** — Mark any chat or right-click selection with a follow-up timer (`4h`, `24h`, `48h`, or `Their 9:00 AM`). If they reply before the timer fires, the nudge **auto-cancels**; otherwise, you get reminded.
+- **🕵️ Stealth Tab Mode (Boss Key) & VIP-Only Tab Counter** — Disguise the WhatsApp Web tab title & favicon (`Workspace Notes`) when Privacy Blur is ON, or replace noisy `(147)` group counts with only your urgent/VIP priority count.
+- **⌘ Spotlight Command Palette (`Alt+K`)** — Jump to VIP chats, open upcoming meetings, toggle Focus/Blur, run a Focus Sprint, trigger Catch-Up Digest, insert smart snippets, or create a task without touching the mouse.
+- **🧩 Dynamic Smart Snippets** — Type `/sync` or your own `/trigger` with live variables: `{{name}}`, `{{their_time}}`, `{{my_time}}`, `{{their_now}}`, and `{{focus_end}}`.
 - **🎵 Custom Music & Built-In Chimes** — Upload your own MP3, WAV, OGG, or M4A clips (stored locally in IndexedDB, max 5 MB, configurable `3s` / `6s` / `10s` / `15s` / `Full` duration with smooth fade-out) or use 5 crafted Web Audio tones. Voice notes and chat videos keep playing normally.
 - **🎯 Focus Mode, Timed Sprints & Auto Schedule** — Silence noisy chatter while letting **VIPs**, **Urgent keywords**, and **Meetings** break through. Run `25m` / `45m` / `60m` / `90m` sprints, schedule daytime or overnight Focus windows (respects manual overrides), track **Today's Focus Stats**, and review every **Held During Focus** message once you finish.
 - **📅 Auto Meeting Radar & 1-Click Add to Calendar** — Automatically detects Google Meet, Zoom, Microsoft Teams, Webex, Jitsi, Whereby & Calendly links plus time phrases (`"in 10 mins"`, `"at 4:30pm"`, `"tomorrow at 9am"`). Adds **`📅 Add to Calendar`** and **`⏰ Remind`** directly on WhatsApp message bubbles, the chat header, Live Meeting HUD, toasts, Digest, Command Palette, Popup & Side Panel — supporting **Google Calendar**, **Outlook Web**, and **`.ics` download**.
@@ -75,7 +79,7 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 
 ### Option A — Download Release *(Easiest, no Git needed)*
 
-1. Download **`refined-whatsapp-v4.0.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
+1. Download **`refined-whatsapp-v5.0.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
 2. Open Chrome and navigate to `chrome://extensions`.
 3. Enable **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the unzipped folder (containing `manifest.json`).

@@ -75,6 +75,9 @@
         incoming.customSynthRecipes && typeof incoming.customSynthRecipes === 'object' && !Array.isArray(incoming.customSynthRecipes)
           ? { ...incoming.customSynthRecipes }
           : {},
+      worldClocks: Array.isArray(incoming.worldClocks)
+        ? incoming.worldClocks.slice(0, 8)
+        : (Array.isArray(base.worldClocks) ? base.worldClocks.slice() : []),
       keywords: Array.isArray(incoming.keywords) ? incoming.keywords : base.keywords.slice(),
       snippets: Array.isArray(incoming.snippets)
         ? incoming.snippets
@@ -98,7 +101,8 @@
       'scheduledMessages',
       'dailyStats',
       'folders',
-      'bookmarks'
+      'bookmarks',
+      'waitingOn'
     ]);
     const folders = Array.isArray(data.folders)
       ? data.folders
@@ -118,7 +122,8 @@
       scheduledMessages: Array.isArray(data.scheduledMessages) ? data.scheduledMessages : [],
       dailyStats: normalizeDailyStats(data.dailyStats),
       folders,
-      bookmarks: Array.isArray(data.bookmarks) ? data.bookmarks : []
+      bookmarks: Array.isArray(data.bookmarks) ? data.bookmarks : [],
+      waitingOn: Array.isArray(data.waitingOn) ? data.waitingOn : []
     };
   }
 
@@ -150,6 +155,7 @@
       tier: 'normal',
       sound: 'default',
       note: '',
+      timezone: '',
       updatedAt: Date.now()
     };
     const next = {
@@ -185,6 +191,8 @@
       snippet: meeting.snippet || '',
       scheduledAt: meeting.scheduledAt || Date.now() + 5 * 60 * 1000,
       timeLabel: meeting.timeLabel || '',
+      sourceTz: meeting.sourceTz || '',
+      dualLabel: meeting.dualLabel || '',
       createdAt: meeting.createdAt || Date.now(),
       remindedLead: Boolean(meeting.remindedLead),
       remindedStart: Boolean(meeting.remindedStart),
@@ -497,7 +505,8 @@
       name: String(folder.name || 'Folder').trim().slice(0, 24),
       icon: String(folder.icon || '📁').trim().slice(0, 4) || '📁',
       color: String(folder.color || '#38bdf8'),
-      allowInFocus: Boolean(folder.allowInFocus)
+      allowInFocus: Boolean(folder.allowInFocus),
+      timezone: String(folder.timezone || '').trim()
     };
     list.push(entry);
     await storageSet({ folders: list.slice(0, 12) });
@@ -571,11 +580,69 @@
     await storageSet({ bookmarks: next });
   }
 
+  async function addWaitingOn(item) {
+    const data = await storageGet(['waitingOn']);
+    const list = Array.isArray(data.waitingOn) ? data.waitingOn.slice() : [];
+    const entry = {
+      id: item.id || Constants.makeId('wt'),
+      chatName: String(item.chatName || 'Chat').trim(),
+      senderKey: Constants.normalizeKey(item.chatName || 'Chat'),
+      note: String(item.note || '').trim().slice(0, 220),
+      dueAt: typeof item.dueAt === 'number' && Number.isFinite(item.dueAt)
+        ? item.dueAt
+        : Date.now() + 24 * 60 * 60 * 1000,
+      createdAt: item.createdAt || Date.now(),
+      triggered: Boolean(item.triggered),
+      resolved: Boolean(item.resolved),
+      resolvedReason: item.resolvedReason || ''
+    };
+    list.unshift(entry);
+    list.sort((a, b) => a.dueAt - b.dueAt);
+    await storageSet({ waitingOn: list.slice(0, 120) });
+    return entry;
+  }
+
+  async function updateWaitingOn(id, patch) {
+    const data = await storageGet(['waitingOn']);
+    const list = Array.isArray(data.waitingOn) ? data.waitingOn.slice() : [];
+    const idx = list.findIndex((w) => w.id === id);
+    if (idx === -1) return null;
+    list[idx] = { ...list[idx], ...(patch || {}) };
+    list.sort((a, b) => a.dueAt - b.dueAt);
+    await storageSet({ waitingOn: list });
+    return list[idx];
+  }
+
+  async function deleteWaitingOn(id) {
+    const data = await storageGet(['waitingOn']);
+    const next = (Array.isArray(data.waitingOn) ? data.waitingOn : []).filter((w) => w.id !== id);
+    await storageSet({ waitingOn: next });
+  }
+
+  async function resolveWaitingOnBySender(chatName) {
+    const key = Constants.normalizeKey(chatName);
+    if (!key) return [];
+    const data = await storageGet(['waitingOn']);
+    const list = Array.isArray(data.waitingOn) ? data.waitingOn : [];
+    const resolvedIds = [];
+    const next = list.map((w) => {
+      if (w && !w.resolved && w.senderKey === key) {
+        resolvedIds.push(w.id);
+        return { ...w, resolved: true, resolvedReason: 'replied', resolvedAt: Date.now() };
+      }
+      return w;
+    });
+    if (resolvedIds.length > 0) {
+      await storageSet({ waitingOn: next });
+    }
+    return resolvedIds;
+  }
+
   async function exportData() {
     const all = await getAll();
     return JSON.stringify(
       {
-        version: 4,
+        version: 5,
         exportedAt: new Date().toISOString(),
         ...all
       },
@@ -612,6 +679,7 @@
     }
     if (Array.isArray(parsed.folders)) patch.folders = parsed.folders.slice(0, 12);
     if (Array.isArray(parsed.bookmarks)) patch.bookmarks = parsed.bookmarks.slice(0, 150);
+    if (Array.isArray(parsed.waitingOn)) patch.waitingOn = parsed.waitingOn.slice(0, 120);
     await storageSet(patch);
     return getAll();
   }
@@ -654,6 +722,10 @@
     toggleContactFolder,
     addBookmark,
     deleteBookmark,
+    addWaitingOn,
+    updateWaitingOn,
+    deleteWaitingOn,
+    resolveWaitingOnBySender,
     exportData,
     importData
   };

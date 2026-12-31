@@ -1,11 +1,14 @@
 (function () {
   'use strict';
 
-  const { Constants, Parser, Storage, Digest } = globalThis.SmartWA;
+  const { Constants, Timezone, Parser, Storage, Digest } = globalThis.SmartWA;
   if (!Constants || !Parser || !Storage) return;
 
   const WARMUP_MS = 3500;
   const DEDUPE_TTL_MS = 60 * 1000;
+  const STEALTH_FAVICON_DATA =
+    'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1e293b"/><rect x="8" y="8" width="16" height="3" rx="1.5" fill="#94a3b8"/><rect x="8" y="14.5" width="12" height="3" rx="1.5" fill="#64748b"/><rect x="8" y="21" width="14" height="3" rx="1.5" fill="#64748b"/></svg>');
 
   let state = {
     settings: { ...Constants.DEFAULT_SETTINGS },
@@ -19,8 +22,14 @@
     scheduledMessages: [],
     focusTimerEnd: null,
     folders: [],
-    bookmarks: []
+    bookmarks: [],
+    waitingOn: []
   };
+
+  let originalFaviconHref = '';
+  let lastRawTitle = '';
+  let titleObserver = null;
+  let applyingTitle = false;
 
   let activeFilter = 'all';
   let activeChatTitle = '';
@@ -56,6 +65,99 @@
     if (document.body) {
       document.body.classList.toggle('smartwa-privacy-blur', on);
     }
+    syncStealthTab();
+  }
+
+  function getFaviconLink() {
+    return document.querySelector('link[rel="shortcut icon"], link[rel="icon"], link[rel*="icon"]');
+  }
+
+  function setFaviconHref(href) {
+    const link = getFaviconLink();
+    if (!link || !href) return;
+    if (!originalFaviconHref && link.href && link.href !== STEALTH_FAVICON_DATA) {
+      originalFaviconHref = link.href;
+    }
+    if (link.href !== href) {
+      link.href = href;
+    }
+  }
+
+  function getPriorityTabCount() {
+    const highReply = (state.needsReply || []).filter(
+      (nr) => !nr.done && (nr.category === 'meeting' || nr.category === 'urgent' || nr.category === 'vip')
+    ).length;
+    const dueWaiting = (state.waitingOn || []).filter((w) => !w.resolved && w.triggered).length;
+    return highReply + dueWaiting;
+  }
+
+  function syncStealthTab() {
+    if (applyingTitle) return;
+    const stealthActive = Boolean(state.settings.privacyBlur && state.settings.stealthTabMode);
+    const stealthTitle = String(state.settings.stealthTabTitle || 'Workspace Notes').trim() || 'Workspace Notes';
+    const currentTitle = document.title || '';
+
+    if (currentTitle && currentTitle !== stealthTitle && !currentTitle.startsWith('(★ ')) {
+      lastRawTitle = currentTitle;
+    }
+
+    applyingTitle = true;
+    try {
+      if (stealthActive) {
+        if (document.title !== stealthTitle) document.title = stealthTitle;
+        setFaviconHref(STEALTH_FAVICON_DATA);
+      } else {
+        if (originalFaviconHref) setFaviconHref(originalFaviconHref);
+        if (state.settings.vipTabUnreadCount) {
+          const baseTitle = (lastRawTitle || currentTitle || 'WhatsApp').replace(/^\((?:\d+|★\s*\d+)\)\s*/, '').trim() || 'WhatsApp';
+          const count = getPriorityTabCount();
+          const target = count > 0 ? `(★ ${count}) ${baseTitle}` : baseTitle;
+          if (document.title !== target) document.title = target;
+        } else if (lastRawTitle && (currentTitle === stealthTitle || currentTitle.startsWith('(★ '))) {
+          document.title = lastRawTitle;
+        }
+      }
+    } finally {
+      applyingTitle = false;
+    }
+  }
+
+  function ensureTitleObserver() {
+    if (titleObserver) return;
+    const titleEl = document.querySelector('title');
+    if (!titleEl) return;
+    if (!originalFaviconHref) {
+      const link = getFaviconLink();
+      if (link && link.href) originalFaviconHref = link.href;
+    }
+    titleObserver = new MutationObserver(() => {
+      if (applyingTitle) return;
+      syncStealthTab();
+    });
+    titleObserver.observe(titleEl, { childList: true, characterData: true, subtree: true });
+  }
+
+  function getChatTimezoneInfo(chatName) {
+    if (!Timezone) return { timeZone: null, source: 'local', localTimeZone: null };
+    const key = Constants.normalizeKey(chatName);
+    const contact = key ? state.contacts[key] : null;
+    return Timezone.resolveChatTimeZone({
+      contact,
+      folders: state.folders,
+      settings: state.settings
+    });
+  }
+
+  function resolveSnippetText(rawText) {
+    if (!Timezone || !Timezone.expandSnippetTemplate) return String(rawText || '');
+    const chatName = activeChatTitle || getActiveChatTitle() || '';
+    const tzInfo = getChatTimezoneInfo(chatName);
+    return Timezone.expandSnippetTemplate(rawText, {
+      chatName,
+      theirTz: tzInfo.timeZone,
+      localTz: tzInfo.localTimeZone,
+      focusTimerEnd: state.focusTimerEnd
+    });
   }
 
   function isDuplicate(senderKey, text) {
@@ -339,12 +441,15 @@
     const snoozedKeys = new Set(
       state.snoozes.filter((s) => !s.done).map((s) => s.senderKey)
     );
-    return { vipKeys, meetingKeys, needsReplyKeys, snoozedKeys };
+    const waitingKeys = new Set(
+      (state.waitingOn || []).filter((w) => !w.resolved).map((w) => w.senderKey)
+    );
+    return { vipKeys, meetingKeys, needsReplyKeys, snoozedKeys, waitingKeys };
   }
 
   function applyChatFilter() {
     const rows = getChatRows();
-    const { vipKeys, meetingKeys, needsReplyKeys, snoozedKeys } = computeFilterCounts();
+    const { vipKeys, meetingKeys, needsReplyKeys, snoozedKeys, waitingKeys } = computeFilterCounts();
 
     for (const row of rows) {
       if (activeFilter === 'all') {
@@ -366,6 +471,8 @@
         show = needsReplyKeys.has(info.key);
       } else if (activeFilter === 'snoozed') {
         show = snoozedKeys.has(info.key);
+      } else if (activeFilter === 'waiting') {
+        show = waitingKeys.has(info.key);
       } else if (activeFilter.startsWith('folder:')) {
         const fid = activeFilter.slice('folder:'.length);
         const c = state.contacts[info.key];
@@ -423,12 +530,13 @@
 
     syncFolderFilterPills(bar);
 
-    const { vipKeys, meetingKeys, needsReplyKeys, snoozedKeys } = computeFilterCounts();
+    const { vipKeys, meetingKeys, needsReplyKeys, snoozedKeys, waitingKeys } = computeFilterCounts();
     const countMap = {
       all: null,
       vip: vipKeys.size,
       meetings: meetingKeys.size,
       reply: needsReplyKeys.size,
+      waiting: waitingKeys.size,
       snoozed: snoozedKeys.size
     };
 
@@ -475,6 +583,7 @@
       { id: 'vip', label: '★ VIP' },
       { id: 'meetings', label: 'Meetings' },
       { id: 'reply', label: 'Reply' },
+      { id: 'waiting', label: 'Waiting' },
       { id: 'snoozed', label: 'Snoozed' }
     ];
 
@@ -607,7 +716,7 @@
 
     const title = document.createElement('span');
     title.className = 'smartwa-hud-title';
-    title.textContent = mtg.title;
+    title.textContent = mtg.dualLabel ? `${mtg.title} (${mtg.dualLabel})` : mtg.title;
     info.appendChild(title);
 
     const badge = document.createElement('span');
@@ -763,9 +872,12 @@
 
     const chatName = activeChatTitle || getActiveChatTitle() || 'Chat';
     const messages = scrapeVisibleMainMessages();
+    const tzInfo = getChatTimezoneInfo(chatName);
     const digest = Digest.buildLocalDigest(messages, {
       keywords: state.settings.keywords,
-      myName: state.settings.myName
+      myName: state.settings.myName,
+      defaultTimeZone: tzInfo.timeZone,
+      localTimeZone: tzInfo.localTimeZone
     });
 
     const overlay = document.createElement('div');
@@ -1078,6 +1190,29 @@
         sub: 'Reminder',
         run: () => chrome.runtime.sendMessage({ type: 'CREATE_SNOOZE', chatName: activeChat, minutes: 30, note: `Check back on ${activeChat}` })
       });
+      actions.push({
+        group: 'Actions',
+        label: `⏳ Wait for reply (24h): ${activeChat}`,
+        sub: 'Auto-cancels on reply',
+        run: () => {
+          chrome.runtime.sendMessage({
+            type: 'CREATE_WAITING_ON',
+            chatName: activeChat,
+            hours: 24,
+            note: `Follow up with ${activeChat}`
+          });
+          showToast({ category: 'work', title: `⏳ Waiting on ${activeChat}`, message: 'Will nudge you in 24h if no reply.' });
+        }
+      });
+      actions.push({
+        group: 'Actions',
+        label: `🌐 Set Timezone: ${activeChat}`,
+        sub: 'Cross-timezone clock',
+        run: () => {
+          const btn = document.querySelector('#smartwa-chat-actions [data-role="tz"]');
+          if (btn) btn.click();
+        }
+      });
     }
 
     actions.push({
@@ -1153,11 +1288,12 @@
 
     // Quick reply snippets
     for (const s of (state.settings.snippets || []).slice(0, 8)) {
+      const expanded = resolveSnippetText(s.text);
       items.push({
         group: 'Snippets',
         label: `${s.trigger}`,
-        sub: s.text,
-        run: () => insertTextIntoCompose(s.text)
+        sub: expanded,
+        run: () => insertTextIntoCompose(expanded)
       });
     }
 
@@ -1458,6 +1594,176 @@
     });
     wrap.appendChild(folderBtn);
 
+    // Live Contact Clock & Timezone popover button
+    const tzBtn = document.createElement('button');
+    tzBtn.type = 'button';
+    tzBtn.className = 'smartwa-hdr-btn smartwa-tz-btn';
+    tzBtn.setAttribute('data-role', 'tz');
+    tzBtn.title = 'Live local time & timezone for this chat';
+    tzBtn.textContent = '🌐 TZ';
+    tzBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (openPopover === 'tz') {
+        closePopovers();
+        return;
+      }
+      closePopovers();
+      openPopover = 'tz';
+
+      const key = Constants.normalizeKey(activeChatTitle);
+      const currContact = state.contacts[key] || {};
+      const info = getChatTimezoneInfo(activeChatTitle);
+
+      const pop = document.createElement('div');
+      pop.className = 'smartwa-popover smartwa-tz-pop';
+      const title = document.createElement('div');
+      title.className = 'smartwa-popover-title';
+      title.textContent = `Timezone: ${activeChatTitle}`;
+      pop.appendChild(title);
+
+      if (Timezone && info.timeZone) {
+        const theirClock = Timezone.getClockStatus(info.timeZone);
+        const myClock = Timezone.getClockStatus(info.localTimeZone);
+        const diff = Timezone.getOffsetDiffLabel(info.timeZone, info.localTimeZone);
+
+        const summary = document.createElement('div');
+        summary.className = 'smartwa-tz-summary';
+        const line1 = document.createElement('div');
+        line1.textContent = `Their time: ${theirClock.icon} ${theirClock.timeText} ${theirClock.shortZone}`;
+        const line2 = document.createElement('div');
+        line2.className = 'smartwa-tz-sub';
+        line2.textContent = `Your time: ${myClock.timeText} ${myClock.shortZone} · ${diff} (${info.source})`;
+        summary.appendChild(line1);
+        summary.appendChild(line2);
+        pop.appendChild(summary);
+      }
+
+      const sel = document.createElement('select');
+      sel.className = 'smartwa-tz-select';
+      const autoOpt = document.createElement('option');
+      autoOpt.value = '';
+      autoOpt.textContent = 'Auto (Folder / Local)';
+      sel.appendChild(autoOpt);
+      for (const z of (Timezone ? Timezone.COMMON_TIMEZONES : [])) {
+        const opt = document.createElement('option');
+        opt.value = z.id;
+        opt.textContent = z.label;
+        sel.appendChild(opt);
+      }
+      sel.value = currContact.timezone || '';
+      sel.addEventListener('change', async () => {
+        await Storage.setContact(activeChatTitle, { timezone: sel.value });
+        closePopovers();
+      });
+      pop.appendChild(sel);
+
+      if (Timezone && info.timeZone && info.timeZone !== info.localTimeZone) {
+        const next9 = Timezone.getNextMorningMs(info.timeZone, 9);
+        const label9 = Timezone.formatTimeInZone(next9, info.localTimeZone, { includeZone: true, referenceMs: Date.now() });
+
+        const draftInput = document.createElement('input');
+        draftInput.type = 'text';
+        draftInput.className = 'smartwa-wait-input';
+        draftInput.placeholder = 'Optional message for their 9 AM...';
+        pop.appendChild(draftInput);
+
+        const btn9 = document.createElement('button');
+        btn9.type = 'button';
+        btn9.className = 'smartwa-btn-primary';
+        btn9.style.width = '100%';
+        btn9.style.marginTop = '6px';
+        btn9.textContent = `📨 Schedule for their 9 AM (${label9})`;
+        btn9.addEventListener('click', () => {
+          const text = draftInput.value.trim() || `Hi ${activeChatTitle.split(/\s+/)[0] || 'there'}, following up on our thread!`;
+          chrome.runtime.sendMessage({
+            type: 'CREATE_SCHEDULED_MESSAGE',
+            chatName: activeChatTitle,
+            text,
+            sendAt: next9
+          });
+          showToast({
+            category: 'work',
+            title: `Draft scheduled for their 9 AM`,
+            message: `Alert at ${label9} with prefilled message.`
+          });
+          closePopovers();
+        });
+        pop.appendChild(btn9);
+      }
+
+      wrap.appendChild(pop);
+    });
+    wrap.appendChild(tzBtn);
+
+    // Waiting-on-Them follow-up nudge button
+    const waitBtn = document.createElement('button');
+    waitBtn.type = 'button';
+    waitBtn.className = 'smartwa-hdr-btn';
+    waitBtn.setAttribute('data-role', 'wait');
+    waitBtn.title = 'Set an auto-canceling follow-up nudge if they don\'t reply';
+    waitBtn.textContent = '⏳ Wait';
+    waitBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (openPopover === 'wait') {
+        closePopovers();
+        return;
+      }
+      closePopovers();
+      openPopover = 'wait';
+
+      const pop = document.createElement('div');
+      pop.className = 'smartwa-popover';
+      const title = document.createElement('div');
+      title.className = 'smartwa-popover-title';
+      title.textContent = 'Nudge if no reply';
+      pop.appendChild(title);
+
+      const noteInput = document.createElement('input');
+      noteInput.type = 'text';
+      noteInput.className = 'smartwa-wait-input';
+      noteInput.placeholder = 'Note (e.g. Sent proposal)';
+      pop.appendChild(noteInput);
+
+      const info = getChatTimezoneInfo(activeChatTitle);
+      const presets = [
+        { label: 'In 4 hours', getAt: () => Date.now() + 4 * 60 * 60 * 1000 },
+        { label: 'In 24 hours', getAt: () => Date.now() + 24 * 60 * 60 * 1000 },
+        { label: 'In 48 hours', getAt: () => Date.now() + 48 * 60 * 60 * 1000 }
+      ];
+      if (Timezone && info.timeZone && info.timeZone !== info.localTimeZone) {
+        presets.push({
+          label: 'Their 9:00 AM',
+          getAt: () => Timezone.getNextMorningMs(info.timeZone, 9)
+        });
+      }
+
+      for (const p of presets) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'smartwa-menu-item';
+        item.textContent = p.label;
+        item.addEventListener('click', () => {
+          chrome.runtime.sendMessage({
+            type: 'CREATE_WAITING_ON',
+            chatName: activeChatTitle,
+            note: noteInput.value.trim() || `Follow up with ${activeChatTitle}`,
+            dueAt: p.getAt()
+          });
+          showToast({
+            category: 'work',
+            title: `⏳ Waiting on ${activeChatTitle}`,
+            message: `Nudge scheduled (${p.label.toLowerCase()}). Auto-cancels if they reply.`
+          });
+          closePopovers();
+        });
+        pop.appendChild(item);
+      }
+
+      wrap.appendChild(pop);
+      setTimeout(() => noteInput.focus(), 20);
+    });
+    wrap.appendChild(waitBtn);
+
     // Snooze button + popover
     const snoozeBtn = document.createElement('button');
     snoozeBtn.type = 'button';
@@ -1642,6 +1948,25 @@
       noteBtn.classList.toggle('has-note', Boolean(contact.note && contact.note.trim()));
       noteBtn.textContent = contact.note && contact.note.trim() ? 'Note ✓' : 'Note';
     }
+    const tzBtn = wrap.querySelector('[data-role="tz"]');
+    if (tzBtn && Timezone) {
+      const tzInfo = getChatTimezoneInfo(chatName);
+      if (tzInfo.timeZone && tzInfo.timeZone !== tzInfo.localTimeZone) {
+        const clk = Timezone.getClockStatus(tzInfo.timeZone);
+        tzBtn.textContent = `${clk.icon} ${clk.timeText} ${clk.shortZone}`;
+        tzBtn.classList.toggle('is-night', clk.isNight);
+        tzBtn.classList.add('has-tz');
+      } else {
+        tzBtn.textContent = '🌐 TZ';
+        tzBtn.classList.remove('is-night', 'has-tz');
+      }
+    }
+    const waitBtn = wrap.querySelector('[data-role="wait"]');
+    if (waitBtn) {
+      const activeWait = (state.waitingOn || []).some((w) => !w.resolved && w.senderKey === key);
+      waitBtn.classList.toggle('has-note', activeWait);
+      waitBtn.textContent = activeWait ? '⏳ Waiting' : '⏳ Wait';
+    }
   }
 
   // --- Quick-Reply Slash Snippets ---
@@ -1665,6 +1990,7 @@
     const tokenLen = match ? match[1].length : 0;
 
     // Delete the typed /trigger token using selection or execCommand
+    const expandedText = resolveSnippetText(snippet.text);
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0 && tokenLen > 0) {
       for (let i = 0; i < tokenLen; i++) {
@@ -1674,9 +2000,9 @@
       }
     }
     try {
-      document.execCommand('insertText', false, snippet.text);
+      document.execCommand('insertText', false, expandedText);
     } catch (_) {
-      box.textContent = text.slice(0, text.length - tokenLen) + snippet.text;
+      box.textContent = text.slice(0, text.length - tokenLen) + expandedText;
     }
     box.dispatchEvent(new Event('input', { bubbles: true }));
     hideSnippetPopup();
@@ -1705,7 +2031,7 @@
 
       const txt = document.createElement('div');
       txt.className = 'smartwa-snippet-text';
-      txt.textContent = snippet.text;
+      txt.textContent = resolveSnippetText(snippet.text);
 
       btn.appendChild(trig);
       btn.appendChild(txt);
@@ -1802,7 +2128,12 @@
     const text = extractMessageText(msgEl);
     if (!text) return;
 
-    const parsed = Parser.parseMessage(text, { keywords: state.settings.keywords });
+    const tzInfo = getChatTimezoneInfo(chatName);
+    const parsed = Parser.parseMessage(text, {
+      keywords: state.settings.keywords,
+      defaultTimeZone: tzInfo.timeZone,
+      localTimeZone: tzInfo.localTimeZone
+    });
     if (!parsed.isMeeting) return;
 
     const target =
@@ -1812,6 +2143,7 @@
 
     const scheduledAt = parsed.timeInfo ? parsed.timeInfo.scheduledAt : getNextHalfHourMs();
     const title = `${parsed.platform || 'Meeting'} with ${chatName}`;
+    const timeText = parsed.timeInfo ? (parsed.timeInfo.dualLabel || parsed.timeInfo.label) : '';
 
     const bar = document.createElement('div');
     bar.className = 'smartwa-msg-cal-bar';
@@ -1820,8 +2152,8 @@
     calBtn.type = 'button';
     calBtn.className = 'smartwa-msg-cal-btn';
     calBtn.title = 'Add this meeting to your calendar in 1 click';
-    calBtn.textContent = parsed.timeInfo
-      ? `📅 Add to Calendar (${parsed.timeInfo.label})`
+    calBtn.textContent = timeText
+      ? `📅 Add to Calendar (${timeText})`
       : '📅 Add to Calendar';
     calBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -1847,7 +2179,9 @@
         sender: chatName,
         url: parsed.meetingUrl || null,
         snippet: text.slice(0, 180),
-        scheduledAt
+        scheduledAt,
+        sourceTz: (parsed.timeInfo && parsed.timeInfo.sourceTz) || '',
+        dualLabel: (parsed.timeInfo && parsed.timeInfo.dualLabel) || ''
       }, () => {
         remindBtn.textContent = '✓ Reminded';
         remindBtn.disabled = true;
@@ -1961,6 +2295,7 @@
     if (changes.focusTimerEnd) state.focusTimerEnd = changes.focusTimerEnd.newValue || null;
     if (changes.folders) state.folders = changes.folders.newValue || [];
     if (changes.bookmarks) state.bookmarks = changes.bookmarks.newValue || [];
+    if (changes.waitingOn) state.waitingOn = changes.waitingOn.newValue || [];
     if (changes.customSounds) {
       state.customSounds = changes.customSounds.newValue || [];
       customSoundsChanged = true;
@@ -1969,6 +2304,7 @@
     updateFilterBarUI();
     applyChatFilter();
     renderMeetingHud();
+    syncStealthTab();
     const wrap = document.getElementById('smartwa-chat-actions');
     if (wrap && activeChatTitle) syncHeaderActionValues(wrap, activeChatTitle, customSoundsChanged);
     renderNoteBanner(activeChatTitle);
@@ -2054,11 +2390,15 @@
     ensureFilterBar();
     ensureChatHeaderActions();
     attachObservers();
+    ensureTitleObserver();
     syncPrivacyBlur();
   }, 1200);
   const hudInterval = setInterval(() => {
     renderMeetingHud();
     updateFilterBarUI();
+    syncStealthTab();
+    const wrap = document.getElementById('smartwa-chat-actions');
+    if (wrap && activeChatTitle) syncHeaderActionValues(wrap, activeChatTitle);
   }, 15000);
 
   window.addEventListener('beforeunload', () => {
@@ -2066,5 +2406,6 @@
     clearInterval(hudInterval);
     if (paneObserver) paneObserver.disconnect();
     if (mainObserver) mainObserver.disconnect();
+    if (titleObserver) titleObserver.disconnect();
   });
 })();

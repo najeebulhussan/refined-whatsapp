@@ -66,7 +66,8 @@
     { trigger: '/call', text: 'Can we jump on a quick call in 10 mins?' },
     { trigger: '/join', text: 'Joining the call in 2 minutes!' },
     { trigger: '/noted', text: 'Got it, noted — will follow up soon.' },
-    { trigger: '/later', text: "I'm deep in a task right now; will review and reply in an hour." }
+    { trigger: '/later', text: "I'm deep in a task right now; will review and reply in an hour." },
+    { trigger: '/sync', text: "Hi {{name}}, let's sync at {{their_time}} ({{my_time}} my time)." }
   ];
 
   const DEFAULT_WORK_SCHEDULE = {
@@ -104,6 +105,11 @@
     snoozeSound: 'radar',
     customSoundMaxSec: 6,
     myName: '',
+    homeTimezone: '',
+    worldClocks: ['America/Chicago', 'Europe/London', 'Asia/Dubai'],
+    stealthTabMode: false,
+    stealthTabTitle: 'Workspace Notes',
+    vipTabUnreadCount: true,
     geminiApiKey: '',
     geminiModel: 'gemini-2.5-flash',
     workSchedule: { ...DEFAULT_WORK_SCHEDULE, days: DEFAULT_WORK_SCHEDULE.days.slice() },

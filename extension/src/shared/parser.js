@@ -1,6 +1,10 @@
 (function (root) {
   'use strict';
 
+  const Timezone =
+    (root.SmartWA && root.SmartWA.Timezone) ||
+    (typeof require !== 'undefined' ? require('./timezone.js') : null);
+
   const MEETING_PATTERNS = [
     {
       platform: 'Google Meet',
@@ -77,17 +81,51 @@
       .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
   }
 
-  function makeRelativeResult(minutes, nowMs) {
+  function makeRelativeResult(minutes, nowMs, sourceTz = null, localTz = null) {
     if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 1440) return null;
     const scheduledAt = nowMs + minutes * 60 * 1000;
     const label = minutes >= 60
       ? `in ${minutes % 60 === 0 ? `${minutes / 60} hr${minutes === 60 ? '' : 's'}` : `${minutes} mins`}`
       : `in ${minutes} min${minutes === 1 ? '' : 's'}`;
-    return { scheduledAt, label, isRelative: true };
+    const res = { scheduledAt, label, isRelative: true };
+    if (Timezone && sourceTz && Timezone.isValidTimeZone(sourceTz)) {
+      const safeLocal = (localTz && Timezone.isValidTimeZone(localTz)) ? localTz : Timezone.getLocalTimeZone();
+      res.sourceTz = sourceTz;
+      res.localTz = safeLocal;
+      if (sourceTz !== safeLocal) {
+        res.dualLabel = Timezone.formatDualTimeLabel(scheduledAt, sourceTz, safeLocal, nowMs);
+      }
+    }
+    return res;
   }
 
-  function makeClockResult(hour, minute, dayWord, nowMs) {
+  function makeClockResult(hour, minute, dayWord, nowMs, sourceTz = null, localTz = null) {
     if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+
+    if (Timezone && sourceTz && Timezone.isValidTimeZone(sourceTz)) {
+      const resolved = Timezone.resolveClockInTimeZone({
+        hour,
+        minute,
+        dayHint: dayWord,
+        sourceTz,
+        nowMs
+      });
+      const safeLocal = (localTz && Timezone.isValidTimeZone(localTz)) ? localTz : Timezone.getLocalTimeZone();
+      const label = Timezone.formatTimeInZone(resolved.scheduledAt, safeLocal, {
+        includeZone: false,
+        referenceMs: nowMs
+      });
+      const dualLabel = Timezone.formatDualTimeLabel(resolved.scheduledAt, resolved.sourceTz, safeLocal, nowMs);
+      return {
+        scheduledAt: resolved.scheduledAt,
+        label,
+        dualLabel,
+        sourceTz: resolved.sourceTz,
+        localTz: safeLocal,
+        isRelative: false
+      };
+    }
+
     const target = new Date(nowMs);
     target.setSeconds(0, 0);
     target.setHours(hour, minute, 0, 0);
@@ -149,10 +187,13 @@
     return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
   }
 
-  function extractScheduledTime(text, nowMs = Date.now()) {
+  function extractScheduledTime(text, nowMs = Date.now(), options = {}) {
     if (!text) return null;
     const input = normalizeDigits(String(text));
     const dayHint = detectDayHint(input);
+    const inlineTz = Timezone ? Timezone.detectInlineTimeZone(input) : null;
+    const sourceTz = inlineTz || (options && options.defaultTimeZone) || null;
+    const localTz = (options && options.localTimeZone) || (Timezone ? Timezone.getLocalTimeZone() : null);
 
     // 1. Relative phrases (EN / ES / FR / DE / PT)
     const relEn = input.match(/\bin\s+(\d+|half\s+an?|an?)\s*(min|mins|minute|minutes|hr|hrs|hour|hours)\b/i);
@@ -160,7 +201,7 @@
       const q = relEn[1].toLowerCase();
       const isHour = relEn[2].toLowerCase().startsWith('h');
       const mins = q.startsWith('half') ? (isHour ? 30 : 1) : (q === 'a' || q === 'an' ? (isHour ? 60 : 1) : parseInt(q, 10) * (isHour ? 60 : 1));
-      return makeRelativeResult(mins, nowMs);
+      return makeRelativeResult(mins, nowMs, sourceTz, localTz);
     }
 
     const relEs = input.match(/\ben\s+(\d+|media|una?)\s*(min|mins|minuto|minutos|hr|hrs|hora|horas)\b/i);
@@ -168,7 +209,7 @@
       const q = relEs[1].toLowerCase();
       const isHour = relEs[2].toLowerCase().startsWith('h');
       const mins = q === 'media' ? (isHour ? 30 : 1) : (q.startsWith('un') ? (isHour ? 60 : 1) : parseInt(q, 10) * (isHour ? 60 : 1));
-      return makeRelativeResult(mins, nowMs);
+      return makeRelativeResult(mins, nowMs, sourceTz, localTz);
     }
 
     const relFr = input.match(/\bdans\s+(\d+|une\s+demi-?|une?)\s*(min|mins|minute|minutes|h|heure|heures)\b/i);
@@ -176,7 +217,7 @@
       const q = relFr[1].toLowerCase();
       const isHour = relFr[2].toLowerCase().startsWith('h');
       const mins = q.includes('demi') ? (isHour ? 30 : 1) : (q.startsWith('un') ? (isHour ? 60 : 1) : parseInt(q, 10) * (isHour ? 60 : 1));
-      return makeRelativeResult(mins, nowMs);
+      return makeRelativeResult(mins, nowMs, sourceTz, localTz);
     }
 
     const relDe = input.match(/\bin\s+(\d+|einer?\s+halben|einer?)\s*(min|minute|minuten|std|stunde|stunden)\b/i);
@@ -184,7 +225,7 @@
       const q = relDe[1].toLowerCase();
       const isHour = /^st/i.test(relDe[2]);
       const mins = q.includes('halb') ? (isHour ? 30 : 1) : (q.startsWith('ein') ? (isHour ? 60 : 1) : parseInt(q, 10) * (isHour ? 60 : 1));
-      return makeRelativeResult(mins, nowMs);
+      return makeRelativeResult(mins, nowMs, sourceTz, localTz);
     }
 
     const relPt = input.match(/\bem\s+(\d+|meia|uma?)\s*(min|mins|minuto|minutos|h|hora|horas)\b/i);
@@ -192,18 +233,18 @@
       const q = relPt[1].toLowerCase();
       const isHour = relPt[2].toLowerCase().startsWith('h');
       const mins = q === 'meia' ? (isHour ? 30 : 1) : (q.startsWith('um') ? (isHour ? 60 : 1) : parseInt(q, 10) * (isHour ? 60 : 1));
-      return makeRelativeResult(mins, nowMs);
+      return makeRelativeResult(mins, nowMs, sourceTz, localTz);
     }
 
     // Urdu script relative: "10 منٹ میں", "آدھے گھنٹے میں", "2 گھنٹے بعد"
     const relUrHalf = input.match(/(آدھے|ادھے)\s*گھنٹے\s*(?:میں|بعد)/);
-    if (relUrHalf) return makeRelativeResult(30, nowMs);
+    if (relUrHalf) return makeRelativeResult(30, nowMs, sourceTz, localTz);
 
     const relUr = input.match(/(\d+|ایک)\s*(منٹ|منٹس|گھنٹہ|گھنٹے)\s*(?:میں|بعد)/);
     if (relUr) {
       const qty = relUr[1] === 'ایک' ? 1 : parseInt(relUr[1], 10);
       const isHour = relUr[2].startsWith('گھنٹ');
-      return makeRelativeResult(qty * (isHour ? 60 : 1), nowMs);
+      return makeRelativeResult(qty * (isHour ? 60 : 1), nowMs, sourceTz, localTz);
     }
 
     // Roman Urdu relative: "10 min mein", "aadhe ghante baad", "1 ghante mein"
@@ -212,19 +253,19 @@
       const q = relRomanUr[1].toLowerCase();
       const isHour = relRomanUr[2].toLowerCase().startsWith('g');
       const mins = q.startsWith('aadh') ? (isHour ? 30 : 1) : (q === 'ek' ? (isHour ? 60 : 1) : parseInt(q, 10) * (isHour ? 60 : 1));
-      return makeRelativeResult(mins, nowMs);
+      return makeRelativeResult(mins, nowMs, sourceTz, localTz);
     }
 
     // Arabic relative: "بعد 10 دقائق", "خلال نصف ساعة", "بعد ساعتين", "بعد ساعة"
     const relArTwo = input.match(/(?:بعد|خلال|في)\s*(ساعتين|دقيقتين)/);
-    if (relArTwo) return makeRelativeResult(relArTwo[1] === 'ساعتين' ? 120 : 2, nowMs);
+    if (relArTwo) return makeRelativeResult(relArTwo[1] === 'ساعتين' ? 120 : 2, nowMs, sourceTz, localTz);
 
     const relAr = input.match(/(?:بعد|خلال|في)\s*(\d+|نصف|نص)?\s*(دقيقة|دقائق|دقايق|ساعة|ساعات)/);
     if (relAr) {
       const q = relAr[1] || '1';
       const isHour = relAr[2].startsWith('ساع');
       const mins = (q === 'نصف' || q === 'نص') ? (isHour ? 30 : 1) : parseInt(q, 10) * (isHour ? 60 : 1);
-      return makeRelativeResult(mins, nowMs);
+      return makeRelativeResult(mins, nowMs, sourceTz, localTz);
     }
 
     // 2. Immediate meeting phrase ("joining now", "live now", "abhi", "ahora", etc.)
@@ -236,14 +277,14 @@
     // French / Portuguese "à 16h30", "às 14h"
     const clockH = input.match(/(?:à|às|\ba\b)?\s*([01]?\d|2[0-3])\s*h(?:\s*([0-5]\d))?(?!\p{L})/iu);
     if (clockH && (/(?:à|às)/i.test(clockH[0]) || clockH[2] || /\b(r[eé]union|appel|visio|reuni[aã]o|chamada|liga[cç][aã]o)\b/i.test(input))) {
-      const res = makeClockResult(parseInt(clockH[1], 10), clockH[2] ? parseInt(clockH[2], 10) : 0, dayHint, nowMs);
+      const res = makeClockResult(parseInt(clockH[1], 10), clockH[2] ? parseInt(clockH[2], 10) : 0, dayHint, nowMs, sourceTz, localTz);
       if (res) return res;
     }
 
     // German "um 15 Uhr", "14:30 Uhr", "14.30 Uhr"
     const clockDe = input.match(/(?:\bum\s*)?([01]?\d|2[0-3])(?:[:.]([0-5]\d))?\s*Uhr\b/i);
     if (clockDe) {
-      const res = makeClockResult(parseInt(clockDe[1], 10), clockDe[2] ? parseInt(clockDe[2], 10) : 0, dayHint, nowMs);
+      const res = makeClockResult(parseInt(clockDe[1], 10), clockDe[2] ? parseInt(clockDe[2], 10) : 0, dayHint, nowMs, sourceTz, localTz);
       if (res) return res;
     }
 
@@ -255,7 +296,7 @@
       const mer = clockEs[3] ? clockEs[3].toLowerCase() : null;
       if (mer === 'pm' && hour < 12) hour += 12;
       if (mer === 'am' && hour === 12) hour = 0;
-      const res = makeClockResult(hour, minute, dayHint, nowMs);
+      const res = makeClockResult(hour, minute, dayHint, nowMs, sourceTz, localTz);
       if (res) return res;
     }
 
@@ -270,7 +311,7 @@
       } else if ((mer === 'am' || mer === 'subah' || mer === 'صبح') && hour === 12) {
         hour = 0;
       }
-      const res = makeClockResult(hour, minute, dayHint, nowMs);
+      const res = makeClockResult(hour, minute, dayHint, nowMs, sourceTz, localTz);
       if (res) return res;
     }
 
@@ -282,7 +323,7 @@
       const mer = clockAr[3] || '';
       if ((mer.startsWith('مساء') || mer === 'م') && hour < 12) hour += 12;
       else if ((mer.startsWith('صباح') || mer === 'ص') && hour === 12) hour = 0;
-      const res = makeClockResult(hour, minute, dayHint, nowMs);
+      const res = makeClockResult(hour, minute, dayHint, nowMs, sourceTz, localTz);
       if (res) return res;
     }
 
@@ -297,7 +338,7 @@
       if (hour >= 1 && hour <= 12) {
         if (meridiem === 'pm' && hour !== 12) hour += 12;
         if (meridiem === 'am' && hour === 12) hour = 0;
-        const res = makeClockResult(hour, minute, localDay, nowMs);
+        const res = makeClockResult(hour, minute, localDay, nowMs, sourceTz, localTz);
         if (res) return res;
       }
     }
@@ -306,7 +347,7 @@
     const clock24Match = input.match(/(?:\b(today|tomorrow)\b\s*)?(?:\b(?:at|by|around|for)\b\s*|@\s*)([01]?\d|2[0-3]):([0-5]\d)\b/i);
     if (clock24Match) {
       const localDay = clock24Match[1] ? clock24Match[1].toLowerCase() : dayHint;
-      const res = makeClockResult(parseInt(clock24Match[2], 10), parseInt(clock24Match[3], 10), localDay, nowMs);
+      const res = makeClockResult(parseInt(clock24Match[2], 10), parseInt(clock24Match[3], 10), localDay, nowMs, sourceTz, localTz);
       if (res) return res;
     }
 
@@ -340,7 +381,10 @@
     const input = String(text || '').trim();
 
     const meetingLink = extractMeetingUrl(input);
-    const timeInfo = extractScheduledTime(input, nowMs);
+    const timeInfo = extractScheduledTime(input, nowMs, {
+      defaultTimeZone: options.defaultTimeZone || null,
+      localTimeZone: options.localTimeZone || null
+    });
     const matchedKeywords = findMatchedKeywords(input, keywords);
 
     const hasMeetingCue = MEETING_CUE_REGEX.test(input);

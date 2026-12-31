@@ -4,6 +4,15 @@ All notable changes to **Refined WhatsApp** (formerly SmartWA) are documented in
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [5.0.0] — 2027-01-01
+
+### Added (Global Remote-Work & Follow-Up Bundle — Zero New Permissions!)
+- **Smart Multi-Timezone Engine (`timezone.js`)** — Per-chat and per-folder default timezones (e.g. Texas `America/Chicago` vs. Pakistan `Asia/Karachi`), inline timezone detection (`CST/CDT`, `EST/EDT`, `MST/MDT`, `PST/PDT`, `PKT`, `GST`, `UK/BST`, `CET/CEST`, `IST` case-sensitive, `SGT`, `JST`, `AEST/AEDT`, `UTC/GMT`, plus `CT/ET/MT/PT` and city cues), automatic DST handling via `Intl.DateTimeFormat`, and cross-midnight date resolution.
+- **Dual-Time Pills, Live Contact Clock & World Clock** — Meeting pills, HUD, Digest, Popup, and Radar show dual times (`4:00 PM CDT → 2:00 AM PKT`). Chat headers show the contact's live local time + day/night indicator with a 1-click **"Schedule Draft for their 9 AM"** shortcut. Side Panel Radar displays a live **World Clock** strip configurable in **Tools → Timezones & World Clock**.
+- **"Waiting on Them" Auto-Canceling Follow-Up Nudges** — Mark outgoing messages via the new **`⏳ Wait`** header popover (`4h`, `24h`, `48h`, or `Their 9:00 AM`), right-click context menu (`Nudge if no reply in 24h`), **`Alt+K`**, or **Tasks → Waiting on Them**. Automatically cancels & notifies you when that chat replies before the timer fires. Added **`Waiting`** filter pill in WhatsApp Web.
+- **Stealth Tab Mode (Boss Key) & VIP-Only Tab Counter** — Disguise browser tab title and favicon (`Workspace Notes`) when Privacy Blur is ON, and show only urgent/VIP/due counts in the tab title instead of noisy group counts.
+- **Dynamic Smart Snippets** — Support `{{name}}`, `{{chat}}`, `{{their_time}}`, `{{my_time}}`, `{{their_now}}`, `{{my_now}}`, `{{date}}`, and `{{focus_end}}` in `/snippets` (including new default `/sync`), with live expanded previews in the popup and Command Palette.
+
 ## [4.0.0] — 2026-12-31
 
 ### Added (Power Suite — Zero New Permissions!)

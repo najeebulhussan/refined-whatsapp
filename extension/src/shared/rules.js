@@ -7,6 +7,9 @@
   const Parser =
     (root.SmartWA && root.SmartWA.Parser) ||
     (typeof require !== 'undefined' ? require('./parser.js') : null);
+  const Timezone =
+    (root.SmartWA && root.SmartWA.Timezone) ||
+    (typeof require !== 'undefined' ? require('./timezone.js') : null);
 
   function evaluateIncomingMessage({ sender, text, nowMs = Date.now(), settings, contacts, folders = [] }) {
     const mergedSettings = {
@@ -24,9 +27,15 @@
       folders.some((f) => f && f.allowInFocus && contactFolderIds.includes(f.id))
     );
 
+    const tzRes = Timezone
+      ? Timezone.resolveChatTimeZone({ text, contact, folders, settings: mergedSettings })
+      : { timeZone: null, source: 'local', localTimeZone: null };
+
     const parsed = Parser.parseMessage(text, {
       nowMs,
-      keywords: mergedSettings.keywords
+      keywords: mergedSettings.keywords,
+      defaultTimeZone: tzRes.timeZone,
+      localTimeZone: tzRes.localTimeZone
     });
 
     // Category precedence: meeting > urgent > vip > work > normal > muted
@@ -89,7 +98,8 @@
       suppressedByFocus,
       parsed,
       contactTier,
-      folderBreakthrough
+      folderBreakthrough,
+      resolvedTimezone: tzRes
     };
   }
 

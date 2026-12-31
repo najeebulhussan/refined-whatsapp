@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const { Constants, Packs, Parser, Storage, AudioDB } = globalThis.SmartWA;
+  const { Constants, Packs, Timezone, Parser, Storage, AudioDB } = globalThis.SmartWA;
 
   const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -20,7 +20,8 @@
     scheduledMessages: [],
     dailyStats: { dateKey: '', focusMinutes: 0, blockedCount: 0, tasksCompleted: 0, meetingsTracked: 0 },
     folders: [],
-    bookmarks: []
+    bookmarks: [],
+    waitingOn: []
   };
 
   let schedSelectedDays = new Set([1, 2, 3, 4, 5]);
@@ -134,6 +135,125 @@
     }
   }
 
+  function populateTimezoneSelect(selectEl, autoLabel = 'Auto / Local Timezone') {
+    if (!selectEl) return;
+    const prev = selectEl.value;
+    selectEl.textContent = '';
+    const autoOpt = el('option', '', autoLabel);
+    autoOpt.value = '';
+    selectEl.appendChild(autoOpt);
+    for (const z of (Timezone ? Timezone.COMMON_TIMEZONES : [])) {
+      const opt = el('option', '', z.label);
+      opt.value = z.id;
+      selectEl.appendChild(opt);
+    }
+    if (prev) selectEl.value = prev;
+  }
+
+  function renderWorldClock() {
+    const strip = document.getElementById('world-clock-strip');
+    const homeLbl = document.getElementById('world-clock-home-lbl');
+    if (!strip || !Timezone) return;
+    strip.textContent = '';
+
+    const localTz = Timezone.isValidTimeZone(state.settings.homeTimezone)
+      ? state.settings.homeTimezone
+      : Timezone.getLocalTimeZone();
+    if (homeLbl) homeLbl.textContent = Timezone.getShortZoneName(localTz);
+
+    const homeClk = Timezone.getClockStatus(localTz);
+    const homeTile = el('div', `wc-tile is-home${homeClk.isNight ? ' is-night' : ''}`);
+    homeTile.appendChild(el('div', 'wc-zone', `Home · ${homeClk.shortZone}`));
+    homeTile.appendChild(el('div', 'wc-time', `${homeClk.icon} ${homeClk.timeText}`));
+    homeTile.appendChild(el('div', 'wc-diff', 'Your local time'));
+    strip.appendChild(homeTile);
+
+    const pinned = Array.isArray(state.settings.worldClocks) ? state.settings.worldClocks : [];
+    const seen = new Set([localTz]);
+    for (const tz of pinned) {
+      if (!Timezone.isValidTimeZone(tz) || seen.has(tz)) continue;
+      seen.add(tz);
+      const clk = Timezone.getClockStatus(tz);
+      const diff = Timezone.getOffsetDiffLabel(tz, localTz);
+      const tile = el('div', `wc-tile${clk.isNight ? ' is-night' : ''}`);
+      tile.appendChild(el('div', 'wc-zone', Timezone.getFriendlyZoneLabel(tz)));
+      tile.appendChild(el('div', 'wc-time', `${clk.icon} ${clk.timeText}`));
+      tile.appendChild(el('div', 'wc-diff', `${clk.shortZone} · ${diff}`));
+      strip.appendChild(tile);
+    }
+  }
+
+  function renderWaitingOn() {
+    const list = document.getElementById('waiting-list');
+    if (!list) return;
+    list.textContent = '';
+    const items = (state.waitingOn || [])
+      .filter((w) => !w.resolved)
+      .sort((a, b) => {
+        if (Boolean(a.triggered) !== Boolean(b.triggered)) return a.triggered ? -1 : 1;
+        return a.dueAt - b.dueAt;
+      });
+
+    if (items.length === 0) {
+      list.appendChild(el('div', 'empty', 'No pending follow-ups. Use ⏳ Wait inside any chat header or click + Nudge.'));
+      return;
+    }
+
+    for (const w of items) {
+      const card = el('div', `item${w.triggered ? ' is-due' : ''}`);
+      const top = el('div', 'item-top');
+      top.appendChild(el('div', 'item-title', w.chatName));
+      top.appendChild(el('span', `item-badge${w.triggered ? ' vip' : ' work'}`, w.triggered ? 'NO REPLY YET' : formatCountdown(w.dueAt)));
+      card.appendChild(top);
+      if (w.note) card.appendChild(el('div', 'item-sub', w.note));
+
+      const acts = el('div', 'item-actions');
+      const openBtn = el('button', 'small-btn accent', 'Open Chat');
+      openBtn.type = 'button';
+      openBtn.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'FOCUS_WHATSAPP_TAB', chatName: w.chatName }));
+      acts.appendChild(openBtn);
+
+      const plus4 = el('button', 'small-btn', '+4h');
+      plus4.type = 'button';
+      plus4.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'SNOOZE_WAITING_ON', id: w.id, minutes: 240 }));
+      acts.appendChild(plus4);
+
+      const gotBtn = el('button', 'small-btn', 'Got Reply ✓');
+      gotBtn.type = 'button';
+      gotBtn.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'RESOLVE_WAITING_ON', id: w.id }));
+      acts.appendChild(gotBtn);
+
+      const delBtn = el('button', 'small-btn danger', 'Delete');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'DELETE_WAITING_ON', id: w.id }));
+      acts.appendChild(delBtn);
+
+      card.appendChild(acts);
+      list.appendChild(card);
+    }
+  }
+
+  function renderWorldClockPicker() {
+    const picker = document.getElementById('world-clock-picker');
+    if (!picker || !Timezone) return;
+    picker.textContent = '';
+    const pinned = new Set(Array.isArray(state.settings.worldClocks) ? state.settings.worldClocks : []);
+    for (const z of Timezone.COMMON_TIMEZONES) {
+      const chip = el('button', `chip is-tz-chip${pinned.has(z.id) ? ' is-on' : ''}`, z.label);
+      chip.type = 'button';
+      chip.addEventListener('click', () => {
+        const next = new Set(Array.isArray(state.settings.worldClocks) ? state.settings.worldClocks : []);
+        if (next.has(z.id)) {
+          next.delete(z.id);
+        } else if (next.size < 6) {
+          next.add(z.id);
+        }
+        chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { worldClocks: Array.from(next) } });
+      });
+      picker.appendChild(chip);
+    }
+  }
+
   // --- Tabs ---
   document.querySelectorAll('.tab').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -200,7 +320,7 @@
       top.appendChild(el('span', 'item-badge meeting', formatCountdown(m.scheduledAt)));
       card.appendChild(top);
 
-      card.appendChild(el('div', 'item-sub', `${Parser.formatTimeLabel(m.scheduledAt)} · ${m.sender}${m.platform ? ` · ${m.platform}` : ''}`));
+      card.appendChild(el('div', 'item-sub', `${m.dualLabel || Parser.formatTimeLabel(m.scheduledAt)} · ${m.sender}${m.platform ? ` · ${m.platform}` : ''}`));
       if (m.snippet) card.appendChild(el('div', 'item-sub', m.snippet));
 
       const acts = el('div', 'item-actions');
@@ -491,7 +611,7 @@
       top.appendChild(el('div', 'item-title', c.name));
       top.appendChild(el('span', `item-badge ${c.tier === 'vip' ? 'vip' : c.tier === 'work' ? 'work' : ''}`, (c.tier || 'normal').toUpperCase()));
       card.appendChild(top);
-      card.appendChild(el('div', 'item-sub', `Sound: ${formatSoundDisplayName(c.sound)}`));
+      card.appendChild(el('div', 'item-sub', `Sound: ${formatSoundDisplayName(c.sound)}${c.timezone && Timezone ? ` · 🌐 ${Timezone.getFriendlyZoneLabel(c.timezone)}` : ''}`));
 
       const acts = el('div', 'item-actions');
       if (c.sound && c.sound !== 'default' && c.sound !== 'silent') {
@@ -726,6 +846,18 @@
     document.getElementById('sel-calendar-provider').value = state.settings.calendarProvider || 'google';
     document.getElementById('chk-desktop-notif').checked = Boolean(state.settings.desktopNotifications);
     document.getElementById('chk-inpage-toast').checked = Boolean(state.settings.inPageToasts);
+    document.getElementById('chk-vip-tab-count').checked = Boolean(state.settings.vipTabUnreadCount);
+    document.getElementById('chk-stealth-tab').checked = Boolean(state.settings.stealthTabMode);
+    const stealthInput = document.getElementById('inp-stealth-title');
+    if (document.activeElement !== stealthInput) {
+      stealthInput.value = state.settings.stealthTabTitle || 'Workspace Notes';
+    }
+    const homeTzSel = document.getElementById('sel-home-tz');
+    if (homeTzSel) {
+      populateTimezoneSelect(homeTzSel, `Auto (${Timezone ? Timezone.getShortZoneName(Timezone.getLocalTimeZone()) : 'Local'})`);
+      homeTzSel.value = state.settings.homeTimezone || '';
+    }
+    renderWorldClockPicker();
     const myNameInput = document.getElementById('inp-my-name');
     if (document.activeElement !== myNameInput) {
       myNameInput.value = state.settings.myName || '';
@@ -852,7 +984,8 @@
       titleWrap.appendChild(dot);
       titleWrap.appendChild(document.createTextNode(`${f.icon || '📁'} ${f.name}`));
       top.appendChild(titleWrap);
-      top.appendChild(el('span', `item-badge${f.allowInFocus ? ' vip' : ''}`, f.allowInFocus ? 'FOCUS VIP' : `${assignedCount} chat${assignedCount === 1 ? '' : 's'}`));
+      const tzTag = f.timezone && Timezone ? ` · ${Timezone.getShortZoneName(f.timezone)}` : '';
+      top.appendChild(el('span', `item-badge${f.allowInFocus ? ' vip' : ''}`, f.allowInFocus ? `FOCUS VIP${tzTag}` : `${assignedCount} chat${assignedCount === 1 ? '' : 's'}${tzTag}`));
       card.appendChild(top);
 
       const acts = el('div', 'item-actions');
@@ -940,6 +1073,7 @@
 
     renderOnboarding();
     renderDailyStats();
+    renderWorldClock();
     renderSprintCard();
     renderMeetings();
     renderSnoozes();
@@ -953,6 +1087,7 @@
     renderKeywords();
     renderTasks();
     renderDrafts();
+    renderWaitingOn();
     renderNeedsReply();
     renderBookmarks();
     renderNotes();
@@ -964,6 +1099,8 @@
   // --- Wire Forms & Static Handlers ---
   populateTierSelect(document.getElementById('contact-tier'));
   populateSoundSelect(document.getElementById('contact-sound'), true);
+  populateTimezoneSelect(document.getElementById('folder-timezone'), 'Timezone: Auto (Local)');
+  populateTimezoneSelect(document.getElementById('contact-timezone'), 'Timezone: Auto (Folder / Local)');
 
   // Add manual meeting form
   const formMtg = document.getElementById('form-add-mtg');
@@ -1016,8 +1153,9 @@
     const icon = document.getElementById('folder-icon').value.trim() || '📁';
     const color = document.getElementById('folder-color').value || '#38bdf8';
     const allowInFocus = document.getElementById('folder-breakthrough').checked;
+    const timezone = document.getElementById('folder-timezone').value || '';
     if (!name) return;
-    chrome.runtime.sendMessage({ type: 'CREATE_FOLDER', name, icon, color, allowInFocus });
+    chrome.runtime.sendMessage({ type: 'CREATE_FOLDER', name, icon, color, allowInFocus, timezone });
     e.target.reset();
     document.getElementById('folder-icon').value = '📁';
     document.getElementById('folder-color').value = '#38bdf8';
@@ -1112,6 +1250,21 @@
     chrome.runtime.sendMessage({ type: 'CREATE_TASK', title, chatName, priority, dueAt });
     formTask.reset();
     formTask.classList.add('hidden');
+  });
+
+  // Waiting on Them form
+  const formWait = document.getElementById('form-add-wait');
+  document.getElementById('btn-toggle-add-wait').addEventListener('click', () => formWait.classList.toggle('hidden'));
+  document.getElementById('btn-cancel-add-wait').addEventListener('click', () => formWait.classList.add('hidden'));
+  formWait.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const chatName = document.getElementById('wait-chat').value.trim();
+    const note = document.getElementById('wait-note').value.trim();
+    const hours = parseInt(document.getElementById('wait-hours').value, 10) || 24;
+    if (!chatName) return;
+    chrome.runtime.sendMessage({ type: 'CREATE_WAITING_ON', chatName, note, hours });
+    formWait.reset();
+    formWait.classList.add('hidden');
   });
 
   // Scheduled Drafts form
@@ -1295,8 +1448,9 @@
     const name = document.getElementById('contact-name').value.trim();
     const tier = document.getElementById('contact-tier').value;
     const sound = document.getElementById('contact-sound').value;
+    const timezone = document.getElementById('contact-timezone').value || '';
     if (!name) return;
-    await Storage.setContact(name, { tier, sound });
+    await Storage.setContact(name, { tier, sound, timezone });
     e.target.reset();
   });
 
@@ -1325,6 +1479,18 @@
   });
   document.getElementById('chk-inpage-toast').addEventListener('change', (e) => {
     chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { inPageToasts: e.target.checked } });
+  });
+  document.getElementById('chk-vip-tab-count').addEventListener('change', (e) => {
+    chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { vipTabUnreadCount: e.target.checked } });
+  });
+  document.getElementById('chk-stealth-tab').addEventListener('change', (e) => {
+    chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { stealthTabMode: e.target.checked } });
+  });
+  document.getElementById('inp-stealth-title').addEventListener('change', (e) => {
+    chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { stealthTabTitle: e.target.value.trim() || 'Workspace Notes' } });
+  });
+  document.getElementById('sel-home-tz').addEventListener('change', (e) => {
+    chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { homeTimezone: e.target.value } });
   });
 
   // Snippets
@@ -1399,9 +1565,11 @@
 
   loadAndRender();
   setInterval(() => {
+    renderWorldClock();
     renderSprintCard();
     renderMeetings();
     renderSnoozes();
+    renderWaitingOn();
     renderDrafts();
   }, 15000);
   setInterval(() => renderSprintCard(), 1000);

@@ -95,7 +95,12 @@
       const sender = String(msg.sender || 'Unknown').trim() || 'Unknown';
       senderCounts.set(sender, (senderCounts.get(sender) || 0) + 1);
 
-      const parsed = Parser.parseMessage(text, { nowMs, keywords });
+      const parsed = Parser.parseMessage(text, {
+        nowMs,
+        keywords,
+        defaultTimeZone: options.defaultTimeZone || null,
+        localTimeZone: options.localTimeZone || null
+      });
 
       if (parsed.isMeeting) {
         const dedupeKey = parsed.meetingUrl
@@ -108,7 +113,9 @@
             text: text.slice(0, 180),
             url: parsed.meetingUrl,
             platform: parsed.platform,
-            timeLabel: parsed.timeInfo ? parsed.timeInfo.label : null,
+            timeLabel: parsed.timeInfo ? (parsed.timeInfo.dualLabel || parsed.timeInfo.label) : null,
+            sourceTz: parsed.timeInfo ? (parsed.timeInfo.sourceTz || '') : '',
+            dualLabel: parsed.timeInfo ? (parsed.timeInfo.dualLabel || '') : '',
             scheduledAt: parsed.timeInfo ? parsed.timeInfo.scheduledAt : null
           });
         }

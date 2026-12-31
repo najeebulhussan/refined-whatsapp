@@ -1210,3 +1210,60 @@ body.smartwa-privacy-blur #smartwa-note-banner,
 body.smartwa-privacy-blur #smartwa-note-banner * {
   filter: none !important;
 }
+
+/* --- Smart Timezone Pill & Popover / Waiting-on-Them --- */
+.smartwa-hdr-btn.smartwa-tz-btn.has-tz {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.36);
+  color: #7dd3fc;
+  font-variant-numeric: tabular-nums;
+}
+
+.smartwa-hdr-btn.smartwa-tz-btn.is-night {
+  background: rgba(251, 191, 36, 0.15);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fcd34d;
+}
+
+.smartwa-tz-pop {
+  min-width: 248px;
+}
+
+.smartwa-tz-summary {
+  padding: 8px 9px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: rgba(6, 11, 15, 0.78);
+  border: 1px solid var(--smartwa-border);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--smartwa-text);
+  line-height: 1.45;
+}
+
+.smartwa-tz-sub {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--smartwa-muted);
+  margin-top: 2px;
+}
+
+.smartwa-tz-select,
+.smartwa-wait-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border-radius: 7px;
+  border: 1px solid var(--smartwa-border-strong);
+  background: var(--smartwa-bg);
+  color: var(--smartwa-text);
+  font-size: 11.5px;
+  font-family: inherit;
+  outline: none;
+}
+
+.smartwa-tz-select:focus,
+.smartwa-wait-input:focus {
+  border-color: var(--smartwa-accent);
+}
