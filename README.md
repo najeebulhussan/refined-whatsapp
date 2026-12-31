@@ -24,7 +24,7 @@
 
 <br />
 
-[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v5.0.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Privacy Policy**](https://najeebulhussan.github.io/refined-whatsapp/privacy.html) · [**CWS Kit**](CHROME_WEB_STORE.md)
+[**🌐 Website**](https://najeebulhussan.github.io/refined-whatsapp/) · [**⬇ Download v6.0.0**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) · [**Features**](#-everything-refined-whatsapp-gives-you) · [**60s Install**](#-install-in-60-seconds) · [**Privacy Policy**](https://najeebulhussan.github.io/refined-whatsapp/privacy.html) · [**CWS Kit**](CHROME_WEB_STORE.md)
 
 </div>
 
@@ -57,6 +57,9 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 
 ## ✨ Everything Refined WhatsApp Gives You
 
+- **🔁 Recurring Standups & Unified "Today's Agenda"** — Pin weekday recurring calls in any timezone (e.g. Mon–Fri 10:00 AM Texas `America/Chicago` shown in PKT) with automatic pre-alerts, Live HUD countdowns, and a unified 24-hour **Today's Agenda** combining Meetings, Standups, Tasks, Waiting-on-Them, Drafts & Snoozes.
+- **⚡ Voice Note Speed Booster (`1× / 1.5× / 2× / 2.5× / 3×`)** — Cycle playback speed right inside any chat header, Command Palette, or Audio Engine settings (works even on WhatsApp's detached audio players).
+- **💬 One-Click "In a Call" Quick-Reply Bar & Mini CRM Tags** — Automatically surfaces smart reply chips above the compose box during Focus Mode or active calls, and pins `Role · Company` CRM pills alongside per-chat notes (searchable in `Alt+K`).
 - **🌍 Smart Multi-Timezone Engine, Live Contact Clock & World Clock** — Assign timezones per chat or per folder (e.g. `Clients` → Texas `America/Chicago`, home → Pakistan `Asia/Karachi`), detect inline timezones (`CST/CDT`, `EST`, `PST`, `UK`, `GST`, `PKT`, `IST`, `UTC`) with automatic DST handling, see dual times on meeting pills/HUD/Radar (`4:00 PM CDT → 2:00 AM PKT`), check a contact's live day/night clock in the header with **"Schedule Draft for their 9 AM"**, and pin your key zones in the Side Panel **World Clock**.
 - **⏳ "Waiting on Them" Auto-Canceling Follow-Up Nudges** — Mark any chat or right-click selection with a follow-up timer (`4h`, `24h`, `48h`, or `Their 9:00 AM`). If they reply before the timer fires, the nudge **auto-cancels**; otherwise, you get reminded.
 - **🕵️ Stealth Tab Mode (Boss Key) & VIP-Only Tab Counter** — Disguise the WhatsApp Web tab title & favicon (`Workspace Notes`) when Privacy Blur is ON, or replace noisy `(147)` group counts with only your urgent/VIP priority count.
@@ -79,7 +82,7 @@ Stock WhatsApp Web treats a meme in a 200-person group the exact same as your bo
 
 ### Option A — Download Release *(Easiest, no Git needed)*
 
-1. Download **`refined-whatsapp-v5.0.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
+1. Download **`refined-whatsapp-v6.0.0.zip`** from [**Releases**](https://github.com/najeebulhussan/refined-whatsapp/releases/latest) and unzip it.
 2. Open Chrome and navigate to `chrome://extensions`.
 3. Enable **Developer mode** (top-right toggle).
 4. Click **Load unpacked** and select the unzipped folder (containing `manifest.json`).

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const { Constants, Timezone, Parser, Storage, Digest } = globalThis.SmartWA;
+  const { Constants, Timezone, Parser, Storage, Digest, Agenda } = globalThis.SmartWA;
   if (!Constants || !Parser || !Storage) return;
 
   const WARMUP_MS = 3500;
@@ -23,13 +23,16 @@
     focusTimerEnd: null,
     folders: [],
     bookmarks: [],
-    waitingOn: []
+    waitingOn: [],
+    recurringMeetings: []
   };
 
   let originalFaviconHref = '';
   let lastRawTitle = '';
   let titleObserver = null;
   let applyingTitle = false;
+  let busyBarDismissed = false;
+  const dismissedRecKeys = new Set();
 
   let activeFilter = 'all';
   let activeChatTitle = '';
@@ -49,10 +52,38 @@
 
   function syncAudioSuppressorFlag() {
     const mute = Boolean(state.settings.muteDefaultSound);
+    const speed = Number(state.settings.voiceNoteSpeed) || 1;
     if (document.documentElement) {
       document.documentElement.dataset.smartwaMuteDefault = mute ? 'true' : 'false';
+      document.documentElement.dataset.smartwaVoiceSpeed = String(speed);
     }
-    window.dispatchEvent(new CustomEvent('smartwa-config', { detail: { muteDefaultSound: mute } }));
+    window.dispatchEvent(new CustomEvent('smartwa-config', { detail: { muteDefaultSound: mute, voiceNoteSpeed: speed } }));
+  }
+
+  function syncVoiceSpeed() {
+    const speed = Number(state.settings.voiceNoteSpeed) || 1;
+    if (document.documentElement) {
+      document.documentElement.dataset.smartwaVoiceSpeed = String(speed);
+    }
+    window.dispatchEvent(new CustomEvent('smartwa-voice-speed', { detail: { speed } }));
+    try {
+      document.querySelectorAll('#main audio').forEach((audio) => {
+        try { audio.playbackRate = speed; } catch (_) {}
+      });
+    } catch (_) {}
+  }
+
+  function cycleVoiceSpeed() {
+    const list = Constants.VOICE_SPEEDS || [1, 1.5, 2, 2.5, 3];
+    const curr = Number(state.settings.voiceNoteSpeed) || 1;
+    const idx = list.indexOf(curr);
+    const next = list[(idx + 1) % list.length];
+    state.settings.voiceNoteSpeed = next;
+    syncVoiceSpeed();
+    chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { voiceNoteSpeed: next } });
+    const wrap = document.getElementById('smartwa-chat-actions');
+    if (wrap && activeChatTitle) syncHeaderActionValues(wrap, activeChatTitle);
+    showToast({ category: 'work', title: `⚡ Voice note speed: ${next}×` });
   }
 
   function syncPrivacyBlur() {
@@ -683,14 +714,45 @@
     return `in ${Math.floor(mins / 60)}h ${mins % 60}m`;
   }
 
+  function getUpcomingMeetingsForHud() {
+    const now = Date.now();
+    const list = [];
+    for (const m of state.meetings || []) {
+      if (!m || m.dismissed) continue;
+      if (m.scheduledAt >= now - 10 * 60 * 1000 && m.scheduledAt <= now + 60 * 60 * 1000) {
+        list.push({ ...m, isRecurring: false });
+      }
+    }
+    if (Agenda && Array.isArray(state.recurringMeetings)) {
+      const homeTz = state.settings && state.settings.homeTimezone ? state.settings.homeTimezone : null;
+      for (const r of state.recurringMeetings) {
+        if (!r || r.enabled === false) continue;
+        const next = Agenda.computeNextOccurrence(r, now, homeTz);
+        if (!next || dismissedRecKeys.has(`${r.id}:${next.occurrenceKey}`)) continue;
+        if (next.scheduledAt >= now - 10 * 60 * 1000 && next.scheduledAt <= now + 60 * 60 * 1000) {
+          list.push({
+            id: r.id,
+            title: `🔁 ${r.title}`,
+            sender: r.chatName || 'Recurring Standup',
+            url: r.url || null,
+            snippet: '',
+            scheduledAt: next.scheduledAt,
+            dualLabel: next.dualLabel,
+            isRecurring: true,
+            occurrenceKey: next.occurrenceKey
+          });
+        }
+      }
+    }
+    list.sort((a, b) => a.scheduledAt - b.scheduledAt);
+    return list;
+  }
+
   function renderMeetingHud() {
     const bar = document.getElementById('smartwa-filter-bar');
     const existing = document.getElementById('smartwa-meeting-hud');
-    const now = Date.now();
 
-    const soon = (state.meetings || [])
-      .filter((m) => !m.dismissed && m.scheduledAt >= now - 10 * 60 * 1000 && m.scheduledAt <= now + 60 * 60 * 1000)
-      .sort((a, b) => a.scheduledAt - b.scheduledAt);
+    const soon = getUpcomingMeetingsForHud();
 
     if (!bar || !bar.parentElement || soon.length === 0) {
       if (existing) existing.remove();
@@ -756,10 +818,78 @@
     closeBtn.title = 'Dismiss meeting alert';
     closeBtn.textContent = '×';
     closeBtn.addEventListener('click', async () => {
+      if (mtg.isRecurring) {
+        dismissedRecKeys.add(`${mtg.id}:${mtg.occurrenceKey}`);
+        renderMeetingHud();
+        return;
+      }
       await Storage.updateMeeting(mtg.id, { dismissed: true });
       chrome.runtime.sendMessage({ type: 'CANCEL_ALARM_ENTITY', kind: 'meeting', id: mtg.id });
     });
     hud.appendChild(closeBtn);
+  }
+
+  function renderBusyQuickReplyBar() {
+    const footer = document.querySelector('#main footer');
+    const existing = document.getElementById('smartwa-busy-bar');
+    const now = Date.now();
+    const inMeeting = getUpcomingMeetingsForHud().some(
+      (m) => m.scheduledAt >= now - 45 * 60 * 1000 && m.scheduledAt <= now + 15 * 60 * 1000
+    );
+    const isBusy = Boolean(state.settings.focusMode || inMeeting);
+    const shouldShow =
+      state.settings.busyQuickReplyBar !== false &&
+      Boolean(footer && footer.parentElement) &&
+      !busyBarDismissed &&
+      isBusy;
+
+    if (!shouldShow) {
+      if (existing) existing.remove();
+      return;
+    }
+
+    let bar = existing;
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'smartwa-busy-bar';
+      footer.parentElement.insertBefore(bar, footer);
+    }
+
+    bar.textContent = '';
+    const lbl = document.createElement('span');
+    lbl.className = 'smartwa-busy-label';
+    lbl.textContent = inMeeting ? '📅 In a call' : '🎯 Focus';
+    bar.appendChild(lbl);
+
+    const templates = [
+      { label: 'Back soon', text: 'In a call — back at {{focus_end}}.' },
+      { label: 'After call', text: 'Saw this {{name}}, replying right after my call.' },
+      { label: 'Propose time', text: 'Can we sync at {{their_time}} ({{my_time}})?' }
+    ];
+
+    for (const tpl of templates) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'smartwa-busy-chip';
+      const expanded = resolveSnippetText(tpl.text);
+      chip.title = expanded;
+      chip.textContent = tpl.label;
+      chip.addEventListener('click', () => {
+        insertTextIntoCompose(expanded);
+      });
+      bar.appendChild(chip);
+    }
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'smartwa-hud-close';
+    closeBtn.title = 'Hide quick-reply bar for this session';
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', () => {
+      busyBarDismissed = true;
+      bar.remove();
+    });
+    bar.appendChild(closeBtn);
   }
 
   // --- 1-Click Catch-Up Digest Overlay ---
@@ -1217,6 +1347,12 @@
 
     actions.push({
       group: 'Actions',
+      label: `⚡ Voice Note Speed: Cycle (now ${Number(state.settings.voiceNoteSpeed) || 1}×)`,
+      sub: '1× / 1.5× / 2× / 2.5× / 3×',
+      run: () => cycleVoiceSpeed()
+    });
+    actions.push({
+      group: 'Actions',
       label: 'Open Refined WhatsApp Radar Side Panel',
       sub: 'Dashboard',
       run: () => chrome.runtime.sendMessage({ type: 'OPEN_SIDE_PANEL' })
@@ -1276,12 +1412,14 @@
       });
     }
 
-    // VIP & noted chats
-    for (const c of Object.values(state.contacts || {}).filter((x) => x && (x.tier === 'vip' || (x.note && x.note.trim()))).slice(0, 12)) {
+    // VIP, CRM-tagged & noted chats
+    for (const c of Object.values(state.contacts || {}).filter((x) => x && (x.tier === 'vip' || (x.note && x.note.trim()) || x.role || x.company)).slice(0, 15)) {
+      const crm = [c.role, c.company].filter(Boolean).join(' · ');
+      const subText = [crm, c.note ? c.note.slice(0, 28) : ''].filter(Boolean).join(' — ') || 'Jump to chat';
       items.push({
         group: 'Chats',
         label: `${c.tier === 'vip' ? '★ ' : ''}${c.name}`,
-        sub: c.note ? c.note.slice(0, 32) : 'Jump to chat',
+        sub: subText,
         run: () => openChatByName(c.name)
       });
     }
@@ -1432,7 +1570,9 @@
     const key = Constants.normalizeKey(chatName);
     const contact = state.contacts[key];
     const note = contact && contact.note ? contact.note.trim() : '';
-    if (!note) {
+    const role = contact && contact.role ? contact.role.trim() : '';
+    const company = contact && contact.company ? contact.company.trim() : '';
+    if (!note && !role && !company) {
       if (existing) existing.remove();
       return;
     }
@@ -1446,13 +1586,21 @@
       header.insertAdjacentElement('afterend', banner);
     }
     banner.textContent = '';
-    const tag = document.createElement('span');
-    tag.className = 'smartwa-note-tag';
-    tag.textContent = 'Note';
-    const text = document.createElement('span');
-    text.textContent = note;
-    banner.appendChild(tag);
-    banner.appendChild(text);
+    if (role || company) {
+      const crm = document.createElement('span');
+      crm.className = 'smartwa-crm-pill';
+      crm.textContent = `💼 ${[role, company].filter(Boolean).join(' · ')}`;
+      banner.appendChild(crm);
+    }
+    if (note) {
+      const tag = document.createElement('span');
+      tag.className = 'smartwa-note-tag';
+      tag.textContent = 'Note';
+      const text = document.createElement('span');
+      text.textContent = note;
+      banner.appendChild(tag);
+      banner.appendChild(text);
+    }
   }
 
   function ensureChatHeaderActions() {
@@ -1825,7 +1973,20 @@
     });
     wrap.appendChild(snoozeBtn);
 
-    // Note button + popover
+    // Voice Note Speed Booster button
+    const speedBtn = document.createElement('button');
+    speedBtn.type = 'button';
+    speedBtn.className = 'smartwa-hdr-btn';
+    speedBtn.setAttribute('data-role', 'speed');
+    speedBtn.title = 'Cycle voice note playback speed (1× / 1.5× / 2× / 2.5× / 3×)';
+    speedBtn.textContent = `⚡ ${Number(state.settings.voiceNoteSpeed) || 1}×`;
+    speedBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cycleVoiceSpeed();
+    });
+    wrap.appendChild(speedBtn);
+
+    // Note & Mini CRM button + popover
     const noteBtn = document.createElement('button');
     noteBtn.type = 'button';
     noteBtn.className = 'smartwa-hdr-btn';
@@ -1840,14 +2001,31 @@
       closePopovers();
       openPopover = 'note';
       const key = Constants.normalizeKey(activeChatTitle);
-      const currentNote = (state.contacts[key] && state.contacts[key].note) || '';
+      const currContact = state.contacts[key] || {};
+      const currentNote = currContact.note || '';
 
       const pop = document.createElement('div');
       pop.className = 'smartwa-popover';
       const title = document.createElement('div');
       title.className = 'smartwa-popover-title';
-      title.textContent = `Note for ${activeChatTitle}`;
+      title.textContent = `CRM & Note: ${activeChatTitle}`;
       pop.appendChild(title);
+
+      const crmRow = document.createElement('div');
+      crmRow.className = 'smartwa-crm-row';
+      const roleInp = document.createElement('input');
+      roleInp.type = 'text';
+      roleInp.className = 'smartwa-wait-input';
+      roleInp.placeholder = 'Role (e.g. CTO)';
+      roleInp.value = currContact.role || '';
+      const compInp = document.createElement('input');
+      compInp.type = 'text';
+      compInp.className = 'smartwa-wait-input';
+      compInp.placeholder = 'Company (e.g. Acme)';
+      compInp.value = currContact.company || '';
+      crmRow.appendChild(roleInp);
+      crmRow.appendChild(compInp);
+      pop.appendChild(crmRow);
 
       const ta = document.createElement('textarea');
       ta.className = 'smartwa-note-textarea';
@@ -1867,9 +2045,13 @@
       const save = document.createElement('button');
       save.type = 'button';
       save.className = 'smartwa-btn-primary';
-      save.textContent = 'Save Note';
+      save.textContent = 'Save';
       save.addEventListener('click', async () => {
-        await Storage.setContact(activeChatTitle, { note: ta.value.trim() });
+        await Storage.setContact(activeChatTitle, {
+          role: roleInp.value.trim(),
+          company: compInp.value.trim(),
+          note: ta.value.trim()
+        });
         closePopovers();
       });
 
@@ -1945,8 +2127,15 @@
     }
     const noteBtn = wrap.querySelector('[data-role="note"]');
     if (noteBtn) {
-      noteBtn.classList.toggle('has-note', Boolean(contact.note && contact.note.trim()));
-      noteBtn.textContent = contact.note && contact.note.trim() ? 'Note ✓' : 'Note';
+      const hasMeta = Boolean((contact.note && contact.note.trim()) || contact.role || contact.company);
+      noteBtn.classList.toggle('has-note', hasMeta);
+      noteBtn.textContent = hasMeta ? 'CRM ✓' : 'Note';
+    }
+    const speedBtn = wrap.querySelector('[data-role="speed"]');
+    if (speedBtn) {
+      const spd = Number(state.settings.voiceNoteSpeed) || 1;
+      speedBtn.textContent = `⚡ ${spd}×`;
+      speedBtn.classList.toggle('is-speed-boost', spd > 1);
     }
     const tzBtn = wrap.querySelector('[data-role="tz"]');
     if (tzBtn && Timezone) {
@@ -2296,6 +2485,7 @@
     if (changes.folders) state.folders = changes.folders.newValue || [];
     if (changes.bookmarks) state.bookmarks = changes.bookmarks.newValue || [];
     if (changes.waitingOn) state.waitingOn = changes.waitingOn.newValue || [];
+    if (changes.recurringMeetings) state.recurringMeetings = changes.recurringMeetings.newValue || [];
     if (changes.customSounds) {
       state.customSounds = changes.customSounds.newValue || [];
       customSoundsChanged = true;
@@ -2304,6 +2494,7 @@
     updateFilterBarUI();
     applyChatFilter();
     renderMeetingHud();
+    renderBusyQuickReplyBar();
     syncStealthTab();
     const wrap = document.getElementById('smartwa-chat-actions');
     if (wrap && activeChatTitle) syncHeaderActionValues(wrap, activeChatTitle, customSoundsChanged);
@@ -2315,8 +2506,10 @@
     if (msg.type === 'SETTINGS_UPDATED' && msg.settings) {
       state.settings = { ...Constants.DEFAULT_SETTINGS, ...msg.settings };
       syncAudioSuppressorFlag();
+      syncVoiceSpeed();
       syncPrivacyBlur();
       updateFilterBarUI();
+      renderBusyQuickReplyBar();
       sendResponse({ ok: true });
       return false;
     }
@@ -2389,12 +2582,14 @@
   const bootInterval = setInterval(() => {
     ensureFilterBar();
     ensureChatHeaderActions();
+    renderBusyQuickReplyBar();
     attachObservers();
     ensureTitleObserver();
     syncPrivacyBlur();
   }, 1200);
   const hudInterval = setInterval(() => {
     renderMeetingHud();
+    renderBusyQuickReplyBar();
     updateFilterBarUI();
     syncStealthTab();
     const wrap = document.getElementById('smartwa-chat-actions');

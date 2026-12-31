@@ -1,12 +1,12 @@
 # Chrome Web Store Submission Kit
 
-Everything required to publish **Refined for WhatsApp Web** (`v5.0.0`) to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) — ready to copy and paste.
+Everything required to publish **Refined for WhatsApp Web** (`v6.0.0`) to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) — ready to copy and paste.
 
 ## Upload Files
 
 Run `powershell -ExecutionPolicy Bypass -File scripts/build-cws-assets.ps1` (if not already generated), then upload:
 
-- **Extension Package:** `dist/refined-whatsapp-v5.0.0.zip` *(has `manifest.json` at zip root)*
+- **Extension Package:** `dist/refined-whatsapp-v6.0.0.zip` *(has `manifest.json` at zip root)*
 - **Store Icon (`128×128`):** `extension/icons/icon128.png`
 - **Screenshot 1 (`1280×800`, 24-bit PNG, no alpha):** `dist/store-assets/screenshot-1-hero-1280x800.png`
 - **Screenshot 2 (`1280×800`, 24-bit PNG, no alpha):** `dist/store-assets/screenshot-2-ui-1280x800.png`
@@ -20,8 +20,8 @@ Run `powershell -ExecutionPolicy Bypass -File scripts/build-cws-assets.ps1` (if 
 ## Store Listing Tab
 
 - **Name:** `Refined for WhatsApp Web`
-- **Short Summary (125/132 chars):**
-  `Smart timezone clocks, waiting-on-them nudges, Focus Mode, custom MP3 alerts, meeting radar, 1-click calendar & stealth blur.`
+- **Short Summary (126/132 chars):**
+  `Smart timezone clocks, recurring standups, voice speed boost, waiting nudges, Focus Mode, MP3 alerts, 1-click calendar & blur.`
 - **Category:** `Productivity` (or `Workflow & Planning`)
 - **Language:** `English`
 - **Homepage URL:** `https://najeebulhussan.github.io/refined-whatsapp/`

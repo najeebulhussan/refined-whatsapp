@@ -84,6 +84,8 @@
     { id: 'fld_clients', name: 'Clients', icon: '🤝', color: '#fbbf24', allowInFocus: true }
   ];
 
+  const VOICE_SPEEDS = [1, 1.5, 2, 2.5, 3];
+
   const DEFAULT_SETTINGS = {
     focusMode: false,
     muteDefaultSound: true,
@@ -110,6 +112,8 @@
     stealthTabMode: false,
     stealthTabTitle: 'Workspace Notes',
     vipTabUnreadCount: true,
+    voiceNoteSpeed: 1,
+    busyQuickReplyBar: true,
     geminiApiKey: '',
     geminiModel: 'gemini-2.5-flash',
     workSchedule: { ...DEFAULT_WORK_SCHEDULE, days: DEFAULT_WORK_SCHEDULE.days.slice() },
@@ -150,6 +154,7 @@
     SOUND_LIST,
     TIERS,
     TIER_LIST,
+    VOICE_SPEEDS,
     DEFAULT_KEYWORDS,
     DEFAULT_SNIPPETS,
     DEFAULT_WORK_SCHEDULE,

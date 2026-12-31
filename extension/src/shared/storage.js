@@ -102,7 +102,8 @@
       'dailyStats',
       'folders',
       'bookmarks',
-      'waitingOn'
+      'waitingOn',
+      'recurringMeetings'
     ]);
     const folders = Array.isArray(data.folders)
       ? data.folders
@@ -123,7 +124,8 @@
       dailyStats: normalizeDailyStats(data.dailyStats),
       folders,
       bookmarks: Array.isArray(data.bookmarks) ? data.bookmarks : [],
-      waitingOn: Array.isArray(data.waitingOn) ? data.waitingOn : []
+      waitingOn: Array.isArray(data.waitingOn) ? data.waitingOn : [],
+      recurringMeetings: Array.isArray(data.recurringMeetings) ? data.recurringMeetings : []
     };
   }
 
@@ -155,6 +157,8 @@
       tier: 'normal',
       sound: 'default',
       note: '',
+      role: '',
+      company: '',
       timezone: '',
       updatedAt: Date.now()
     };
@@ -638,11 +642,46 @@
     return resolvedIds;
   }
 
+  async function addRecurringMeeting(item) {
+    const data = await storageGet(['recurringMeetings']);
+    const list = Array.isArray(data.recurringMeetings) ? data.recurringMeetings.slice() : [];
+    const entry = {
+      id: item.id || Constants.makeId('rec'),
+      title: String(item.title || 'Recurring Call').trim().slice(0, 100),
+      days: Array.isArray(item.days) ? item.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [1, 2, 3, 4, 5],
+      timeHHMM: String(item.timeHHMM || '09:00').trim(),
+      timezone: String(item.timezone || '').trim(),
+      url: item.url ? String(item.url).trim() : null,
+      chatName: String(item.chatName || '').trim(),
+      enabled: item.enabled !== false,
+      createdAt: item.createdAt || Date.now()
+    };
+    list.push(entry);
+    await storageSet({ recurringMeetings: list.slice(0, 30) });
+    return entry;
+  }
+
+  async function updateRecurringMeeting(id, patch) {
+    const data = await storageGet(['recurringMeetings']);
+    const list = Array.isArray(data.recurringMeetings) ? data.recurringMeetings.slice() : [];
+    const idx = list.findIndex((r) => r.id === id);
+    if (idx === -1) return null;
+    list[idx] = { ...list[idx], ...(patch || {}) };
+    await storageSet({ recurringMeetings: list });
+    return list[idx];
+  }
+
+  async function deleteRecurringMeeting(id) {
+    const data = await storageGet(['recurringMeetings']);
+    const next = (Array.isArray(data.recurringMeetings) ? data.recurringMeetings : []).filter((r) => r.id !== id);
+    await storageSet({ recurringMeetings: next });
+  }
+
   async function exportData() {
     const all = await getAll();
     return JSON.stringify(
       {
-        version: 5,
+        version: 6,
         exportedAt: new Date().toISOString(),
         ...all
       },
@@ -680,6 +719,7 @@
     if (Array.isArray(parsed.folders)) patch.folders = parsed.folders.slice(0, 12);
     if (Array.isArray(parsed.bookmarks)) patch.bookmarks = parsed.bookmarks.slice(0, 150);
     if (Array.isArray(parsed.waitingOn)) patch.waitingOn = parsed.waitingOn.slice(0, 120);
+    if (Array.isArray(parsed.recurringMeetings)) patch.recurringMeetings = parsed.recurringMeetings.slice(0, 30);
     await storageSet(patch);
     return getAll();
   }
@@ -726,6 +766,9 @@
     updateWaitingOn,
     deleteWaitingOn,
     resolveWaitingOnBySender,
+    addRecurringMeeting,
+    updateRecurringMeeting,
+    deleteRecurringMeeting,
     exportData,
     importData
   };

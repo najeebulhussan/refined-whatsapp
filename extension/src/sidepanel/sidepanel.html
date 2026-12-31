@@ -13,7 +13,7 @@
       </div>
       <div class="brand-text">
         <span class="brand-name">Refined WhatsApp</span>
-        <span class="brand-ver">v5</span>
+        <span class="brand-ver">v6</span>
       </div>
     </div>
     <div class="top-actions">
@@ -89,6 +89,14 @@
         <div id="world-clock-strip" class="world-clock-strip"></div>
       </div>
 
+      <div class="card card-accent-emerald" id="agenda-card">
+        <div class="card-head">
+          <h2>Today's Agenda</h2>
+          <span class="item-badge work" id="agenda-count">0</span>
+        </div>
+        <div id="agenda-list" class="list"></div>
+      </div>
+
       <div class="card card-accent-emerald">
         <div class="card-head">
           <h2>Focus Sprint Timer</h2>
@@ -124,6 +132,28 @@
           </div>
         </form>
         <div id="meetings-list" class="list"></div>
+      </div>
+
+      <div class="card card-accent-emerald">
+        <div class="card-head">
+          <h2>Recurring Standups</h2>
+          <button type="button" class="small-btn accent" id="btn-toggle-add-rec">+ Standup</button>
+        </div>
+        <form id="form-add-rec" class="sub-form hidden">
+          <input type="text" id="rec-title" placeholder="Standup name (e.g. Daily TX Sync)" required>
+          <div class="form-grid-2">
+            <input type="time" id="rec-time" value="10:00" required>
+            <select id="rec-tz" title="Timezone for this recurring standup"></select>
+          </div>
+          <div class="days-row" id="rec-days-row"></div>
+          <input type="text" id="rec-chat" placeholder="Chat / group name (optional)">
+          <input type="url" id="rec-url" placeholder="Google Meet / Zoom URL (optional)">
+          <div class="form-row">
+            <button type="button" class="small-btn" id="btn-cancel-add-rec">Cancel</button>
+            <button type="submit" class="small-btn accent">Save Standup</button>
+          </div>
+        </form>
+        <div id="recurring-list" class="list"></div>
       </div>
 
       <div class="card">
@@ -170,6 +200,16 @@
         <label class="check-row">
           <input type="checkbox" id="chk-hard-mute">
           <span>Hard mute entire WhatsApp Web tab</span>
+        </label>
+        <label class="field">
+          <span>Voice Note Speed Booster</span>
+          <select id="sel-voice-speed">
+            <option value="1">1× Normal</option>
+            <option value="1.5">1.5× Fast</option>
+            <option value="2">2× Faster</option>
+            <option value="2.5">2.5× Turbo</option>
+            <option value="3">3× Max</option>
+          </select>
         </label>
         <div id="default-sounds-grid" class="sounds-grid"></div>
       </div>
@@ -248,6 +288,10 @@
           <div class="form-grid-2">
             <select id="contact-tier"></select>
             <select id="contact-sound"></select>
+          </div>
+          <div class="form-grid-2">
+            <input type="text" id="contact-role" placeholder="Role (e.g. Founder)">
+            <input type="text" id="contact-company" placeholder="Company (e.g. Acme TX)">
           </div>
           <select id="contact-timezone" title="Timezone for this chat (overrides folder)"></select>
           <div class="form-row">
@@ -445,6 +489,10 @@
           <span>Show in-page toast cards in WhatsApp Web</span>
         </label>
         <label class="check-row">
+          <input type="checkbox" id="chk-busy-bar">
+          <span>Show 1-click "In a Call" quick-reply bar during Focus/Meetings</span>
+        </label>
+        <label class="check-row">
           <input type="checkbox" id="chk-vip-tab-count">
           <span>Show only VIP/Urgent count in browser tab title</span>
         </label>
@@ -541,6 +589,8 @@
   <script src="../shared/packs.js"></script>
   <script src="../shared/timezone.js"></script>
   <script src="../shared/parser.js"></script>
+  <script src="../shared/schedule.js"></script>
+  <script src="../shared/agenda.js"></script>
   <script src="../shared/storage.js"></script>
   <script src="../shared/audio-db.js"></script>
   <script src="sidepanel.js"></script>

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const { Parser, Storage } = globalThis.SmartWA;
+  const { Parser, Agenda, Storage } = globalThis.SmartWA;
 
   const els = {
     statusText: document.getElementById('status-text'),
@@ -34,11 +34,30 @@
     return rem > 0 ? `in ${hrs}h ${rem}m` : `in ${hrs}h`;
   }
 
-  function renderMeeting(meetings) {
+  function renderMeeting(meetings, recurringMeetings = []) {
     const now = Date.now();
     const upcoming = meetings
       .filter((m) => !m.dismissed && m.scheduledAt >= now - 15 * 60 * 1000)
-      .sort((a, b) => a.scheduledAt - b.scheduledAt);
+      .slice();
+
+    if (Agenda && Array.isArray(recurringMeetings)) {
+      const homeTz = currentSettings && currentSettings.homeTimezone ? currentSettings.homeTimezone : null;
+      for (const r of recurringMeetings) {
+        if (!r || r.enabled === false) continue;
+        const next = Agenda.computeNextOccurrence(r, now, homeTz);
+        if (next) {
+          upcoming.push({
+            title: `🔁 ${r.title}`,
+            sender: r.chatName || 'Recurring Standup',
+            url: r.url || null,
+            snippet: '',
+            scheduledAt: next.scheduledAt,
+            dualLabel: next.dualLabel
+          });
+        }
+      }
+    }
+    upcoming.sort((a, b) => a.scheduledAt - b.scheduledAt);
 
     els.meetingCard.textContent = '';
     if (upcoming.length === 0) {
@@ -135,7 +154,7 @@
       ? 'Focus Mode active'
       : 'Monitoring WhatsApp Web';
 
-    renderMeeting(all.meetings);
+    renderMeeting(all.meetings, all.recurringMeetings || []);
 
     const sprintRemMs = all.focusTimerEnd ? all.focusTimerEnd - Date.now() : 0;
     if (all.settings.focusMode && sprintRemMs > 0) {

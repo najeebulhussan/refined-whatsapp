@@ -7,10 +7,11 @@ importScripts(
   '../shared/parser.js',
   '../shared/rules.js',
   '../shared/storage.js',
-  '../shared/schedule.js'
+  '../shared/schedule.js',
+  '../shared/agenda.js'
 );
 
-const { Constants, Packs, Timezone, Parser, Rules, Storage, Schedule } = globalThis.SmartWA;
+const { Constants, Packs, Timezone, Parser, Rules, Storage, Schedule, Agenda } = globalThis.SmartWA;
 const WHATSAPP_URL = 'https://web.whatsapp.com/*';
 const ICON_PATH = chrome.runtime.getURL('icons/icon128.png');
 const OFFSCREEN_URL = 'src/offscreen/offscreen.html';
@@ -348,8 +349,16 @@ async function updateBadge() {
     const dueTasks = all.tasks.filter((t) => !t.done && t.dueAt && t.dueAt <= now).length;
     const dueDrafts = all.scheduledMessages.filter((s) => !s.sent && s.triggered).length;
     const dueWaiting = (all.waitingOn || []).filter((w) => !w.resolved && w.triggered).length;
+    const homeTz = all.settings && all.settings.homeTimezone ? all.settings.homeTimezone : null;
+    const upcomingRecurring = Agenda
+      ? (all.recurringMeetings || []).filter((r) => {
+          if (!r || r.enabled === false) return false;
+          const next = Agenda.computeNextOccurrence(r, now, homeTz);
+          return next && next.scheduledAt >= now - 5 * 60 * 1000 && next.scheduledAt <= soonWindow;
+        }).length
+      : 0;
 
-    const total = upcomingMeetings + highNeedsReply + dueSnoozes + dueTasks + dueDrafts + dueWaiting;
+    const total = upcomingMeetings + upcomingRecurring + highNeedsReply + dueSnoozes + dueTasks + dueDrafts + dueWaiting;
 
     if (total > 0) {
       await chrome.action.setBadgeText({ text: String(total > 99 ? '99+' : total) });
@@ -417,10 +426,32 @@ function scheduleWaitingAlarm(item) {
   }
 }
 
+function scheduleRecurringAlarms(rec, leadMinutes, homeTimezone, baseNowMs = Date.now()) {
+  if (!rec || !rec.id) return;
+  chrome.alarms.clear(`rec-lead::${rec.id}`);
+  chrome.alarms.clear(`rec-start::${rec.id}`);
+  if (rec.enabled === false || !Agenda) return;
+
+  const next = Agenda.computeNextOccurrence(rec, baseNowMs, homeTimezone || null);
+  if (!next) return;
+  const lead = Number.isFinite(leadMinutes) ? leadMinutes : 5;
+  const now = Date.now();
+  const leadTime = next.scheduledAt - lead * 60 * 1000;
+  if (leadTime > now + 1500) {
+    chrome.alarms.create(`rec-lead::${rec.id}`, { when: leadTime });
+  }
+  if (next.scheduledAt > now + 1500) {
+    chrome.alarms.create(`rec-start::${rec.id}`, { when: next.scheduledAt });
+  }
+}
+
 async function reconcileAlarms() {
   const all = await Storage.getAll();
   for (const m of all.meetings) {
     scheduleMeetingAlarms(m, all.settings.meetingLeadMinutes);
+  }
+  for (const r of all.recurringMeetings || []) {
+    scheduleRecurringAlarms(r, all.settings.meetingLeadMinutes, all.settings.homeTimezone);
   }
   for (const s of all.snoozes) {
     scheduleSnoozeAlarm(s);
@@ -974,6 +1005,57 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
       chatName: item.chatName
     });
     await updateBadge();
+  } else if (kind === 'rec-lead' || kind === 'rec-start') {
+    const rec = (all.recurringMeetings || []).find((r) => r.id === id);
+    if (!rec || rec.enabled === false) return;
+
+    const isStart = kind === 'rec-start';
+    const nextOcc = Agenda ? Agenda.computeNextOccurrence(rec, Date.now(), all.settings.homeTimezone) : null;
+    const title = isStart
+      ? `🔁 Starting NOW: ${rec.title}`
+      : `🔁 Standup in ${all.settings.meetingLeadMinutes}m: ${rec.title}`;
+    const body = nextOcc
+      ? `${nextOcc.dualLabel}${rec.chatName ? ` · ${rec.chatName}` : ''}`
+      : (rec.chatName || 'Recurring standup alert');
+
+    await playSound(all.settings.meetingSound || 'meeting', all.settings.volume);
+
+    const buttons = [];
+    if (rec.url) {
+      buttons.push({ title: 'Join Meeting' });
+      buttons.push({ title: 'Snooze 5m' });
+    } else {
+      buttons.push({ title: 'Open WhatsApp' });
+      buttons.push({ title: 'Snooze 5m' });
+    }
+
+    await showNotification({
+      id: `${kind}_${rec.id}_${Date.now()}`,
+      title,
+      message: body.slice(0, 180),
+      buttons,
+      requireInteraction: true,
+      meta: {
+        kind: 'meeting',
+        chatName: rec.chatName || rec.title,
+        meetingUrl: rec.url || null
+      }
+    });
+
+    await broadcastToWhatsAppTabs({
+      type: 'IN_PAGE_ALERT',
+      category: 'meeting',
+      title,
+      message: body.slice(0, 140),
+      chatName: rec.chatName || undefined,
+      meetingUrl: rec.url || undefined,
+      scheduledAt: nextOcc ? nextOcc.scheduledAt : Date.now()
+    });
+
+    if (isStart) {
+      scheduleRecurringAlarms(rec, all.settings.meetingLeadMinutes, all.settings.homeTimezone, Date.now() + 10 * 60 * 1000);
+    }
+    await updateBadge();
   }
 });
 
@@ -1286,6 +1368,40 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'DELETE_WAITING_ON': {
         chrome.alarms.clear(`waiting::${msg.id}`);
         await Storage.deleteWaitingOn(msg.id);
+        await updateBadge();
+        return { ok: true };
+      }
+
+      case 'CREATE_RECURRING_MEETING': {
+        const settings = await Storage.getSettings();
+        const rec = await Storage.addRecurringMeeting({
+          title: msg.title,
+          days: msg.days,
+          timeHHMM: msg.timeHHMM,
+          timezone: msg.timezone || '',
+          url: msg.url || null,
+          chatName: msg.chatName || '',
+          enabled: msg.enabled !== false
+        });
+        scheduleRecurringAlarms(rec, settings.meetingLeadMinutes, settings.homeTimezone);
+        await updateBadge();
+        return { ok: true, recurring: rec };
+      }
+
+      case 'UPDATE_RECURRING_MEETING': {
+        const settings = await Storage.getSettings();
+        const updated = await Storage.updateRecurringMeeting(msg.id, msg.patch || {});
+        if (updated) {
+          scheduleRecurringAlarms(updated, settings.meetingLeadMinutes, settings.homeTimezone);
+        }
+        await updateBadge();
+        return { ok: true, recurring: updated };
+      }
+
+      case 'DELETE_RECURRING_MEETING': {
+        chrome.alarms.clear(`rec-lead::${msg.id}`);
+        chrome.alarms.clear(`rec-start::${msg.id}`);
+        await Storage.deleteRecurringMeeting(msg.id);
         await updateBadge();
         return { ok: true };
       }

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const { Constants, Packs, Timezone, Parser, Storage, AudioDB } = globalThis.SmartWA;
+  const { Constants, Packs, Timezone, Parser, Agenda, Storage, AudioDB } = globalThis.SmartWA;
 
   const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -21,10 +21,12 @@
     dailyStats: { dateKey: '', focusMinutes: 0, blockedCount: 0, tasksCompleted: 0, meetingsTracked: 0 },
     folders: [],
     bookmarks: [],
-    waitingOn: []
+    waitingOn: [],
+    recurringMeetings: []
   };
 
   let schedSelectedDays = new Set([1, 2, 3, 4, 5]);
+  let recSelectedDays = new Set([1, 2, 3, 4, 5]);
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -251,6 +253,128 @@
         chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { worldClocks: Array.from(next) } });
       });
       picker.appendChild(chip);
+    }
+  }
+
+  function renderTodayAgenda() {
+    const list = document.getElementById('agenda-list');
+    const countEl = document.getElementById('agenda-count');
+    if (!list || !Agenda) return;
+    list.textContent = '';
+
+    const items = Agenda.buildTodayAgenda({
+      meetings: state.meetings,
+      recurringMeetings: state.recurringMeetings,
+      tasks: state.tasks,
+      waitingOn: state.waitingOn,
+      scheduledMessages: state.scheduledMessages,
+      snoozes: state.snoozes,
+      settings: state.settings
+    });
+    if (countEl) countEl.textContent = String(items.length);
+
+    if (items.length === 0) {
+      list.appendChild(el('div', 'empty', 'Clear sky for the next 24 hours. Meetings, standups, tasks, drafts & follow-ups appear here.'));
+      return;
+    }
+
+    for (const it of items.slice(0, 12)) {
+      const catClass = it.kind === 'meeting' || it.kind === 'recurring'
+        ? 'cat-meeting'
+        : it.kind === 'waiting'
+          ? 'cat-vip'
+          : it.isDue
+            ? 'is-due'
+            : '';
+      const card = el('div', `item ${catClass}`.trim());
+      const top = el('div', 'item-top');
+      top.appendChild(el('div', 'item-title', `${it.icon} ${it.title}`));
+      top.appendChild(el('span', `item-badge${it.isDue ? ' vip' : it.kind === 'meeting' || it.kind === 'recurring' ? ' meeting' : ''}`, it.timeLabel));
+      card.appendChild(top);
+      if (it.subtitle) card.appendChild(el('div', 'item-sub', it.subtitle));
+
+      const acts = el('div', 'item-actions');
+      if (it.url) {
+        const join = el('a', 'small-btn meeting', 'Join ↗');
+        join.href = it.url;
+        join.target = '_blank';
+        join.rel = 'noopener noreferrer';
+        acts.appendChild(join);
+      }
+      if (it.chatName) {
+        const openBtn = el('button', 'small-btn', 'Open Chat');
+        openBtn.type = 'button';
+        openBtn.addEventListener('click', () => chrome.runtime.sendMessage({ type: 'FOCUS_WHATSAPP_TAB', chatName: it.chatName }));
+        acts.appendChild(openBtn);
+      }
+      if (acts.children.length > 0) card.appendChild(acts);
+      list.appendChild(card);
+    }
+  }
+
+  function renderRecDaysRow() {
+    const row = document.getElementById('rec-days-row');
+    if (!row) return;
+    row.textContent = '';
+    const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    labels.forEach((lbl, idx) => {
+      const chip = el('button', `day-chip${recSelectedDays.has(idx) ? ' is-on' : ''}`, lbl);
+      chip.type = 'button';
+      chip.addEventListener('click', () => {
+        if (recSelectedDays.has(idx)) recSelectedDays.delete(idx);
+        else recSelectedDays.add(idx);
+        chip.classList.toggle('is-on', recSelectedDays.has(idx));
+      });
+      row.appendChild(chip);
+    });
+  }
+
+  function renderRecurringMeetings() {
+    const list = document.getElementById('recurring-list');
+    if (!list) return;
+    list.textContent = '';
+    const items = Array.isArray(state.recurringMeetings) ? state.recurringMeetings : [];
+    if (items.length === 0) {
+      list.appendChild(el('div', 'empty', 'No recurring standups yet. Pin Mon–Fri Texas/team calls so you never miss them.'));
+      return;
+    }
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const homeTz = state.settings && state.settings.homeTimezone ? state.settings.homeTimezone : null;
+    for (const r of items) {
+      const card = el('div', `item${r.enabled !== false ? ' cat-meeting' : ''}`);
+      const top = el('div', 'item-top');
+      top.appendChild(el('div', 'item-title', `🔁 ${r.title}`));
+      const nextOcc = Agenda && r.enabled !== false ? Agenda.computeNextOccurrence(r, Date.now(), homeTz) : null;
+      top.appendChild(el('span', `item-badge${r.enabled !== false ? ' meeting' : ''}`, r.enabled === false ? 'PAUSED' : (nextOcc ? formatCountdown(nextOcc.scheduledAt) : r.timeHHMM)));
+      card.appendChild(top);
+
+      const daysStr = (r.days || []).map((d) => dayNames[d]).join(', ');
+      const subParts = [daysStr, nextOcc ? nextOcc.dualLabel : r.timeHHMM, r.chatName || ''].filter(Boolean).join(' · ');
+      card.appendChild(el('div', 'item-sub', subParts));
+
+      const acts = el('div', 'item-actions');
+      if (r.url) {
+        const join = el('a', 'small-btn meeting', 'Join ↗');
+        join.href = r.url;
+        join.target = '_blank';
+        join.rel = 'noopener noreferrer';
+        acts.appendChild(join);
+      }
+      const toggleBtn = el('button', 'small-btn', r.enabled === false ? 'Resume' : 'Pause');
+      toggleBtn.type = 'button';
+      toggleBtn.addEventListener('click', () => {
+        chrome.runtime.sendMessage({ type: 'UPDATE_RECURRING_MEETING', id: r.id, patch: { enabled: r.enabled === false } });
+      });
+      acts.appendChild(toggleBtn);
+      const delBtn = el('button', 'small-btn danger', 'Delete');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', () => {
+        chrome.runtime.sendMessage({ type: 'DELETE_RECURRING_MEETING', id: r.id });
+      });
+      acts.appendChild(delBtn);
+
+      card.appendChild(acts);
+      list.appendChild(card);
     }
   }
 
@@ -611,6 +735,8 @@
       top.appendChild(el('div', 'item-title', c.name));
       top.appendChild(el('span', `item-badge ${c.tier === 'vip' ? 'vip' : c.tier === 'work' ? 'work' : ''}`, (c.tier || 'normal').toUpperCase()));
       card.appendChild(top);
+      const crmText = [c.role, c.company].filter(Boolean).join(' · ');
+      if (crmText) card.appendChild(el('div', 'item-sub', `💼 ${crmText}`));
       card.appendChild(el('div', 'item-sub', `Sound: ${formatSoundDisplayName(c.sound)}${c.timezone && Timezone ? ` · 🌐 ${Timezone.getFriendlyZoneLabel(c.timezone)}` : ''}`));
 
       const acts = el('div', 'item-actions');
@@ -846,6 +972,9 @@
     document.getElementById('sel-calendar-provider').value = state.settings.calendarProvider || 'google';
     document.getElementById('chk-desktop-notif').checked = Boolean(state.settings.desktopNotifications);
     document.getElementById('chk-inpage-toast').checked = Boolean(state.settings.inPageToasts);
+    document.getElementById('chk-busy-bar').checked = state.settings.busyQuickReplyBar !== false;
+    const speedSel = document.getElementById('sel-voice-speed');
+    if (speedSel) speedSel.value = String(Number(state.settings.voiceNoteSpeed) || 1);
     document.getElementById('chk-vip-tab-count').checked = Boolean(state.settings.vipTabUnreadCount);
     document.getElementById('chk-stealth-tab').checked = Boolean(state.settings.stealthTabMode);
     const stealthInput = document.getElementById('inp-stealth-title');
@@ -1074,8 +1203,10 @@
     renderOnboarding();
     renderDailyStats();
     renderWorldClock();
+    renderTodayAgenda();
     renderSprintCard();
     renderMeetings();
+    renderRecurringMeetings();
     renderSnoozes();
     renderFocusHeld();
     renderAlerts();
@@ -1101,6 +1232,37 @@
   populateSoundSelect(document.getElementById('contact-sound'), true);
   populateTimezoneSelect(document.getElementById('folder-timezone'), 'Timezone: Auto (Local)');
   populateTimezoneSelect(document.getElementById('contact-timezone'), 'Timezone: Auto (Folder / Local)');
+  populateTimezoneSelect(document.getElementById('rec-tz'), 'Timezone: Home / Local');
+  renderRecDaysRow();
+
+  // Recurring Standups form
+  const formRec = document.getElementById('form-add-rec');
+  document.getElementById('btn-toggle-add-rec').addEventListener('click', () => formRec.classList.toggle('hidden'));
+  document.getElementById('btn-cancel-add-rec').addEventListener('click', () => formRec.classList.add('hidden'));
+  formRec.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = document.getElementById('rec-title').value.trim();
+    const timeHHMM = document.getElementById('rec-time').value || '10:00';
+    const timezone = document.getElementById('rec-tz').value || '';
+    const chatName = document.getElementById('rec-chat').value.trim();
+    const url = document.getElementById('rec-url').value.trim();
+    const days = Array.from(recSelectedDays).sort((a, b) => a - b);
+    if (!title || days.length === 0) return;
+    chrome.runtime.sendMessage({
+      type: 'CREATE_RECURRING_MEETING',
+      title,
+      timeHHMM,
+      timezone,
+      days,
+      chatName,
+      url: url || null
+    });
+    formRec.reset();
+    document.getElementById('rec-time').value = '10:00';
+    recSelectedDays = new Set([1, 2, 3, 4, 5]);
+    renderRecDaysRow();
+    formRec.classList.add('hidden');
+  });
 
   // Add manual meeting form
   const formMtg = document.getElementById('form-add-mtg');
@@ -1448,9 +1610,11 @@
     const name = document.getElementById('contact-name').value.trim();
     const tier = document.getElementById('contact-tier').value;
     const sound = document.getElementById('contact-sound').value;
+    const role = document.getElementById('contact-role').value.trim();
+    const company = document.getElementById('contact-company').value.trim();
     const timezone = document.getElementById('contact-timezone').value || '';
     if (!name) return;
-    await Storage.setContact(name, { tier, sound, timezone });
+    await Storage.setContact(name, { tier, sound, role, company, timezone });
     e.target.reset();
   });
 
@@ -1479,6 +1643,12 @@
   });
   document.getElementById('chk-inpage-toast').addEventListener('change', (e) => {
     chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { inPageToasts: e.target.checked } });
+  });
+  document.getElementById('chk-busy-bar').addEventListener('change', (e) => {
+    chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { busyQuickReplyBar: e.target.checked } });
+  });
+  document.getElementById('sel-voice-speed').addEventListener('change', (e) => {
+    chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { voiceNoteSpeed: parseFloat(e.target.value) || 1 } });
   });
   document.getElementById('chk-vip-tab-count').addEventListener('change', (e) => {
     chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', patch: { vipTabUnreadCount: e.target.checked } });
@@ -1566,8 +1736,10 @@
   loadAndRender();
   setInterval(() => {
     renderWorldClock();
+    renderTodayAgenda();
     renderSprintCard();
     renderMeetings();
+    renderRecurringMeetings();
     renderSnoozes();
     renderWaitingOn();
     renderDrafts();

@@ -4,6 +4,14 @@ All notable changes to **Refined WhatsApp** (formerly SmartWA) are documented in
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [6.0.0] — 2027-01-01
+
+### Added (Power Productivity Bundle — Zero New Permissions!)
+- **Recurring Standups & Unified "Today's Agenda" (`agenda.js`)** — Pin timezone-aware recurring weekday calls (e.g. Mon–Fri 10:00 AM Texas `America/Chicago`) with pre-meeting/start alarms that roll forward automatically, Live Meeting HUD & Popup visibility, Pause/Resume controls, and a chronological 24-hour **Today's Agenda** merging Meetings, Standups, Due Tasks, Waiting-on-Them, Scheduled Drafts, and Snoozes.
+- **Voice Note Speed Booster (`1× / 1.5× / 2× / 2.5× / 3×`)** — Main-world `audio-suppressor.js` playback rate booster that works even on WhatsApp's detached audio objects, synced live with the **`⚡ 1×`** chat header pill, `Alt+K` Command Palette, and **Sounds → Audio Engine**.
+- **One-Click "In a Call / Focus" Quick-Reply Bar** — Contextual bar above WhatsApp Web's compose box during Focus Mode or active/imminent calls with dynamic smart chips (`Back soon`, `After call`, `Propose time`) expanded with `{{name}}`, `{{focus_end}}`, `{{their_time}}`, and `{{my_time}}`.
+- **Mini CRM Contact Tags (`Role`, `Company`)** — Editable inside the chat header **CRM & Note** popover and **Sounds → Contacts & VIP Rules**, displayed as `💼 Role · Company` pills in the pinned banner under the header, and searchable in the `Alt+K` Command Palette.
+
 ## [5.0.0] — 2027-01-01
 
 ### Added (Global Remote-Work & Follow-Up Bundle — Zero New Permissions!)
