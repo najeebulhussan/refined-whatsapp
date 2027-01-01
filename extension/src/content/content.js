@@ -515,44 +515,81 @@
     updateFilterBarUI();
   }
 
+  let filterResizeObserver = null;
+  let filterTrackDragging = false;
+  let filterTrackDragged = false;
+
+  function updateFilterScrollButtons(bar) {
+    if (!bar) return;
+    const row = bar.querySelector('.smartwa-filter-row');
+    const track = bar.querySelector('.smartwa-filter-track');
+    const leftBtn = bar.querySelector('.smartwa-scroll-btn.left');
+    const rightBtn = bar.querySelector('.smartwa-scroll-btn.right');
+    if (!row || !track) return;
+
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    const hasLeft = track.scrollLeft > 4;
+    const hasRight = maxScroll > 4 && track.scrollLeft < maxScroll - 4;
+
+    row.classList.toggle('has-left', hasLeft);
+    row.classList.toggle('has-right', hasRight);
+    if (leftBtn) leftBtn.classList.toggle('is-visible', hasLeft);
+    if (rightBtn) rightBtn.classList.toggle('is-visible', hasRight);
+  }
+
   function syncFolderFilterPills(bar) {
     if (!bar) return;
-    const spacer = bar.querySelector('.smartwa-bar-spacer');
-    bar.querySelectorAll('[data-folder-pill="1"]').forEach((n) => n.remove());
-    if (!spacer) return;
-
+    const track = bar.querySelector('.smartwa-filter-track') || bar;
     const folders = Array.isArray(state.folders) ? state.folders : [];
-    for (const f of folders) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'smartwa-pill is-folder';
-      btn.setAttribute('data-filter', `folder:${f.id}`);
-      btn.setAttribute('data-folder-pill', '1');
-      if (f.allowInFocus) btn.title = `${f.name} (breaks through Focus Mode)`;
-
-      const dot = document.createElement('span');
-      dot.className = 'smartwa-folder-dot';
-      dot.style.background = f.color || '#38bdf8';
-      btn.appendChild(dot);
-
-      btn.appendChild(document.createTextNode(`${f.icon || '📁'} ${f.name}`));
-
-      const count = document.createElement('span');
-      count.className = 'smartwa-pill-count';
+    const folderItems = folders.map((f) => {
       const num = Object.values(state.contacts || {}).filter(
         (c) => c && Array.isArray(c.folders) && c.folders.includes(f.id)
       ).length;
-      count.textContent = num > 0 ? String(num) : '';
-      count.style.display = num > 0 ? 'inline-flex' : 'none';
-      btn.appendChild(count);
+      return { f, num };
+    });
+    const sig = JSON.stringify(
+      folderItems.map(({ f, num }) => [f.id, f.name, f.icon, f.color, f.allowInFocus ? 1 : 0, num])
+    );
 
-      btn.addEventListener('click', () => {
-        activeFilter = `folder:${f.id}`;
-        applyChatFilter();
-      });
-      btn.classList.toggle('is-active', activeFilter === `folder:${f.id}`);
-      bar.insertBefore(btn, spacer);
+    if (bar.dataset.folderSig !== sig) {
+      bar.dataset.folderSig = sig;
+      track.querySelectorAll('[data-folder-pill="1"]').forEach((n) => n.remove());
+
+      for (const { f, num } of folderItems) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'smartwa-pill is-folder';
+        btn.setAttribute('data-filter', `folder:${f.id}`);
+        btn.setAttribute('data-folder-pill', '1');
+        if (f.allowInFocus) btn.title = `${f.name} (breaks through Focus Mode)`;
+
+        const dot = document.createElement('span');
+        dot.className = 'smartwa-folder-dot';
+        dot.style.background = f.color || '#38bdf8';
+        btn.appendChild(dot);
+
+        btn.appendChild(document.createTextNode(`${f.icon || '📁'} ${f.name}`));
+
+        const count = document.createElement('span');
+        count.className = 'smartwa-pill-count';
+        count.textContent = num > 0 ? String(num) : '';
+        count.style.display = num > 0 ? 'inline-flex' : 'none';
+        btn.appendChild(count);
+
+        btn.addEventListener('click', () => {
+          if (filterTrackDragged) return;
+          activeFilter = `folder:${f.id}`;
+          applyChatFilter();
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+        });
+        track.appendChild(btn);
+      }
     }
+
+    track.querySelectorAll('[data-folder-pill="1"]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-filter') === activeFilter);
+    });
+    requestAnimationFrame(() => updateFilterScrollButtons(bar));
   }
 
   function updateFilterBarUI() {
@@ -609,6 +646,25 @@
     const bar = document.createElement('div');
     bar.id = 'smartwa-filter-bar';
 
+    // Row 1: Scrollable filter & folder pills with left/right arrows
+    const filterRow = document.createElement('div');
+    filterRow.className = 'smartwa-filter-row';
+
+    const leftBtn = document.createElement('button');
+    leftBtn.type = 'button';
+    leftBtn.className = 'smartwa-scroll-btn left';
+    leftBtn.setAttribute('aria-label', 'Scroll filters left');
+    leftBtn.textContent = '‹';
+
+    const track = document.createElement('div');
+    track.className = 'smartwa-filter-track';
+
+    const rightBtn = document.createElement('button');
+    rightBtn.type = 'button';
+    rightBtn.className = 'smartwa-scroll-btn right';
+    rightBtn.setAttribute('aria-label', 'Scroll filters right');
+    rightBtn.textContent = '›';
+
     const filters = [
       { id: 'all', label: 'All' },
       { id: 'vip', label: '★ VIP' },
@@ -631,19 +687,80 @@
         btn.appendChild(count);
       }
       btn.addEventListener('click', () => {
+        if (filterTrackDragged) return;
         activeFilter = f.id;
         applyChatFilter();
+        btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
       });
-      bar.appendChild(btn);
+      track.appendChild(btn);
     }
 
-    const spacer = document.createElement('div');
-    spacer.className = 'smartwa-bar-spacer';
-    bar.appendChild(spacer);
+    leftBtn.addEventListener('click', () => {
+      track.scrollBy({ left: -160, behavior: 'smooth' });
+    });
+    rightBtn.addEventListener('click', () => {
+      track.scrollBy({ left: 160, behavior: 'smooth' });
+    });
+
+    // Convert vertical mouse wheel to horizontal scroll over the filter track
+    track.addEventListener('wheel', (e) => {
+      if (track.scrollWidth > track.clientWidth + 1 && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+        e.preventDefault();
+        track.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+
+    // Smooth click-and-drag scrolling with click guard
+    let startX = 0;
+    let startScrollLeft = 0;
+    track.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      filterTrackDragging = true;
+      filterTrackDragged = false;
+      startX = e.clientX;
+      startScrollLeft = track.scrollLeft;
+    });
+    const onMouseMove = (e) => {
+      if (!filterTrackDragging) return;
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 5) {
+        filterTrackDragged = true;
+        track.classList.add('is-dragging');
+        track.scrollLeft = startScrollLeft - dx;
+      }
+    };
+    const onMouseUp = () => {
+      if (!filterTrackDragging) return;
+      filterTrackDragging = false;
+      track.classList.remove('is-dragging');
+      if (filterTrackDragged) {
+        setTimeout(() => { filterTrackDragged = false; }, 60);
+      }
+    };
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+
+    track.addEventListener('scroll', () => updateFilterScrollButtons(bar), { passive: true });
+    window.addEventListener('resize', () => updateFilterScrollButtons(bar), { passive: true });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      if (filterResizeObserver) filterResizeObserver.disconnect();
+      filterResizeObserver = new ResizeObserver(() => updateFilterScrollButtons(bar));
+      filterResizeObserver.observe(track);
+    }
+
+    filterRow.appendChild(leftBtn);
+    filterRow.appendChild(track);
+    filterRow.appendChild(rightBtn);
+    bar.appendChild(filterRow);
+
+    // Row 2: Pinned always-visible quick actions
+    const actionRow = document.createElement('div');
+    actionRow.className = 'smartwa-action-row';
 
     const focusBtn = document.createElement('button');
     focusBtn.type = 'button';
-    focusBtn.className = 'smartwa-pill';
+    focusBtn.className = 'smartwa-pill smartwa-action-pill';
     focusBtn.setAttribute('data-action', 'focus');
     focusBtn.title = 'Toggle Focus Mode (Alt+Shift+F)';
     focusBtn.textContent = 'Focus';
@@ -653,11 +770,11 @@
         patch: { focusMode: !state.settings.focusMode }
       });
     });
-    bar.appendChild(focusBtn);
+    actionRow.appendChild(focusBtn);
 
     const blurBtn = document.createElement('button');
     blurBtn.type = 'button';
-    blurBtn.className = 'smartwa-pill';
+    blurBtn.className = 'smartwa-pill smartwa-action-pill';
     blurBtn.setAttribute('data-action', 'blur');
     blurBtn.title = 'Toggle Privacy Blur (Alt+Shift+B)';
     blurBtn.textContent = 'Blur';
@@ -671,11 +788,11 @@
         patch: { privacyBlur: next }
       });
     });
-    bar.appendChild(blurBtn);
+    actionRow.appendChild(blurBtn);
 
     const radarBtn = document.createElement('button');
     radarBtn.type = 'button';
-    radarBtn.className = 'smartwa-pill';
+    radarBtn.className = 'smartwa-pill smartwa-action-pill';
     radarBtn.title = 'Open Refined WhatsApp Radar Side Panel';
     radarBtn.textContent = 'Radar';
     radarBtn.addEventListener('click', () => {
@@ -689,19 +806,22 @@
         }
       });
     });
-    bar.appendChild(radarBtn);
+    actionRow.appendChild(radarBtn);
 
     const cmdBtn = document.createElement('button');
     cmdBtn.type = 'button';
-    cmdBtn.className = 'smartwa-pill';
+    cmdBtn.className = 'smartwa-pill smartwa-action-pill';
     cmdBtn.title = 'Open Command Palette (Alt+K)';
-    cmdBtn.textContent = '⌘';
+    cmdBtn.textContent = '⌘ Alt+K';
     cmdBtn.addEventListener('click', () => openCommandPalette());
-    bar.appendChild(cmdBtn);
+    actionRow.appendChild(cmdBtn);
+
+    bar.appendChild(actionRow);
 
     pane.parentElement.insertBefore(bar, pane);
     updateFilterBarUI();
     renderMeetingHud();
+    requestAnimationFrame(() => updateFilterScrollButtons(bar));
   }
 
   // --- Live Meeting Countdown HUD ---
@@ -2602,5 +2722,6 @@
     if (paneObserver) paneObserver.disconnect();
     if (mainObserver) mainObserver.disconnect();
     if (titleObserver) titleObserver.disconnect();
+    if (filterResizeObserver) filterResizeObserver.disconnect();
   });
 })();

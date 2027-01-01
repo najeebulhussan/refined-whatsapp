@@ -67,20 +67,146 @@ html[data-smartwa-theme="rose"] body.dark {
 /* --- Smart Filter Bar above #pane-side --- */
 #smartwa-filter-bar {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 5px;
-  padding: 7px 10px;
+  padding: 6px 8px;
   background: var(--smartwa-bg);
   border-bottom: 1px solid var(--smartwa-border);
-  overflow-x: auto;
-  scrollbar-width: none;
   flex-shrink: 0;
   font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
   z-index: 10;
+  box-sizing: border-box;
 }
 
-#smartwa-filter-bar::-webkit-scrollbar {
-  display: none;
+.smartwa-filter-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.smartwa-filter-track {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 2px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  cursor: grab;
+  -webkit-overflow-scrolling: touch;
+}
+
+.smartwa-filter-track.is-dragging {
+  cursor: grabbing;
+  scroll-behavior: auto;
+  user-select: none;
+}
+
+.smartwa-filter-track:hover {
+  scrollbar-color: rgba(134, 150, 160, 0.45) transparent;
+}
+
+.smartwa-filter-track::-webkit-scrollbar {
+  height: 4px;
+}
+
+.smartwa-filter-track::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.smartwa-filter-track::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+
+.smartwa-filter-track:hover::-webkit-scrollbar-thumb {
+  background: rgba(134, 150, 160, 0.45);
+}
+
+.smartwa-filter-row::before,
+.smartwa-filter-row::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 2px;
+  width: 30px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s var(--smartwa-ease);
+  z-index: 2;
+}
+
+.smartwa-filter-row::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--smartwa-bg) 42%, transparent);
+}
+
+.smartwa-filter-row::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--smartwa-bg) 42%, transparent);
+}
+
+.smartwa-filter-row.has-left::before,
+.smartwa-filter-row.has-right::after {
+  opacity: 1;
+}
+
+.smartwa-scroll-btn {
+  position: absolute;
+  top: calc(50% - 1px);
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--smartwa-border-strong);
+  background: var(--smartwa-surface);
+  color: var(--smartwa-text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 3;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s var(--smartwa-ease), background 0.14s var(--smartwa-ease), border-color 0.14s var(--smartwa-ease);
+}
+
+.smartwa-scroll-btn.left {
+  left: 0;
+}
+
+.smartwa-scroll-btn.right {
+  right: 0;
+}
+
+.smartwa-scroll-btn.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.smartwa-scroll-btn:hover {
+  background: var(--smartwa-surface-hover);
+  border-color: var(--smartwa-accent);
+  color: var(--smartwa-accent);
+}
+
+.smartwa-action-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px solid var(--smartwa-border);
 }
 
 .smartwa-pill {
@@ -98,7 +224,13 @@ html[data-smartwa-theme="rose"] body.dark {
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: all 0.16s var(--smartwa-ease);
+}
+
+.smartwa-action-pill {
+  padding: 3px 9px;
+  font-size: 11px;
 }
 
 .smartwa-pill:hover {
@@ -109,10 +241,10 @@ html[data-smartwa-theme="rose"] body.dark {
 }
 
 .smartwa-pill.is-active {
-  background: rgba(0, 168, 132, 0.16);
+  background: color-mix(in srgb, var(--smartwa-accent) 14%, transparent);
   border-color: var(--smartwa-accent);
   color: var(--smartwa-accent);
-  box-shadow: 0 0 0 1px rgba(0, 210, 160, 0.12);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--smartwa-accent) 18%, transparent);
 }
 
 .smartwa-pill.is-focus-on {
@@ -144,7 +276,7 @@ html[data-smartwa-theme="rose"] body.dark {
 }
 
 .smartwa-pill.is-active .smartwa-pill-count {
-  background: rgba(0, 210, 160, 0.24);
+  background: color-mix(in srgb, var(--smartwa-accent) 22%, transparent);
   color: var(--smartwa-accent);
 }
 

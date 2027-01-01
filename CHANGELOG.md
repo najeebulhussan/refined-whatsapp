@@ -4,6 +4,13 @@ All notable changes to **Refined WhatsApp** (formerly SmartWA) are documented in
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [6.0.1] — 2027-01-01
+
+### Fixed
+- **Filter bar scrolling & layout (`#smartwa-filter-bar`)** — Split the bar into a horizontally scrollable filter/folder pill row (with mouse-wheel-to-horizontal scrolling, click-and-drag support, fade edges, subtle hover scrollbar, and left/right chevron buttons) plus a pinned, always-visible second row for `Focus`, `Blur`, `Radar`, and `⌘ Alt+K`.
+- **Theme-aware active filter pill colors** — Replaced hardcoded mint-green active background with `color-mix(in srgb, var(--smartwa-accent) ...)` so active pills match every color theme in both light and dark modes.
+- **Stable folder pill DOM** — Cached folder pill signature in `syncFolderFilterPills` so the 15-second refresh tick no longer destroys and recreates folder buttons or resets scroll position.
+
 ## [6.0.0] — 2027-01-01
 
 ### Added (Power Productivity Bundle — Zero New Permissions!)
