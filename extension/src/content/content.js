@@ -1675,9 +1675,52 @@
   }
 
   // --- Active Chat Header Controls ---
+  let toolbarResizeObserver = null;
+
   function closePopovers() {
     document.querySelectorAll('.smartwa-popover').forEach((el) => el.remove());
     openPopover = null;
+  }
+
+  function mountAnchoredPopover(anchorBtn, pop) {
+    document.body.appendChild(pop);
+    const rect = anchorBtn.getBoundingClientRect();
+    const popRect = pop.getBoundingClientRect();
+    const maxLeft = Math.max(10, window.innerWidth - popRect.width - 10);
+    const left = Math.max(10, Math.min(rect.left, maxLeft));
+    let top = rect.bottom + 6;
+    if (top + popRect.height > window.innerHeight - 10 && rect.top - popRect.height - 6 > 10) {
+      top = rect.top - popRect.height - 6;
+    }
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  }
+
+  function updateToolbarScrollButtons(wrap) {
+    if (!wrap) return;
+    const track = wrap.querySelector('.smartwa-tb-track');
+    const leftBtn = wrap.querySelector('.smartwa-scroll-btn.left');
+    const rightBtn = wrap.querySelector('.smartwa-scroll-btn.right');
+    if (!track) return;
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    const hasLeft = track.scrollLeft > 4;
+    const hasRight = maxScroll > 4 && track.scrollLeft < maxScroll - 4;
+    wrap.classList.toggle('has-left', hasLeft);
+    wrap.classList.toggle('has-right', hasRight);
+    if (leftBtn) leftBtn.classList.toggle('is-visible', hasLeft);
+    if (rightBtn) rightBtn.classList.toggle('is-visible', hasRight);
+  }
+
+  function getSoundButtonLabel(soundId) {
+    if (!soundId || soundId === 'default') return '🔔 Auto';
+    if (soundId === 'silent') return '🔇 Silent';
+    if (Constants.isCustomSound(soundId)) {
+      const tid = Constants.getCustomSoundId(soundId);
+      const track = (state.customSounds || []).find((t) => t.id === tid);
+      return track ? `🎵 ${track.name}` : '🎵 Custom';
+    }
+    const found = Constants.SOUNDS[soundId];
+    return `🔔 ${found ? found.label : soundId}`;
   }
 
   function renderNoteBanner(chatName) {
@@ -1696,14 +1739,17 @@
       if (existing) existing.remove();
       return;
     }
-    const header = main.querySelector('header');
-    if (!header || !header.parentElement) return;
+    const toolbar = document.getElementById('smartwa-chat-actions');
+    const anchor = toolbar && main.contains(toolbar) ? toolbar : main.querySelector('header');
+    if (!anchor || !anchor.parentElement) return;
 
     let banner = existing;
     if (!banner) {
       banner = document.createElement('div');
       banner.id = 'smartwa-note-banner';
-      header.insertAdjacentElement('afterend', banner);
+    }
+    if (anchor.nextElementSibling !== banner) {
+      anchor.insertAdjacentElement('afterend', banner);
     }
     banner.textContent = '';
     if (role || company) {
@@ -1725,7 +1771,7 @@
 
   function ensureChatHeaderActions() {
     const header = document.querySelector('#main header');
-    if (!header) {
+    if (!header || !header.parentElement) {
       activeChatTitle = '';
       renderNoteBanner('');
       return;
@@ -1735,16 +1781,48 @@
 
     const existing = document.getElementById('smartwa-chat-actions');
     if (existing && activeChatTitle === chatName) {
+      if (header.nextElementSibling !== existing) {
+        header.insertAdjacentElement('afterend', existing);
+      }
       syncHeaderActionValues(existing, chatName);
       renderNoteBanner(chatName);
       return;
     }
 
+    closePopovers();
     if (existing) existing.remove();
     activeChatTitle = chatName;
 
     const wrap = document.createElement('div');
     wrap.id = 'smartwa-chat-actions';
+
+    const leftBtn = document.createElement('button');
+    leftBtn.type = 'button';
+    leftBtn.className = 'smartwa-scroll-btn left';
+    leftBtn.setAttribute('aria-label', 'Scroll chat tools left');
+    leftBtn.textContent = '‹';
+
+    const track = document.createElement('div');
+    track.className = 'smartwa-tb-track';
+
+    const rightBtn = document.createElement('button');
+    rightBtn.type = 'button';
+    rightBtn.className = 'smartwa-scroll-btn right';
+    rightBtn.setAttribute('aria-label', 'Scroll chat tools right');
+    rightBtn.textContent = '›';
+
+    leftBtn.addEventListener('click', () => track.scrollBy({ left: -160, behavior: 'smooth' }));
+    rightBtn.addEventListener('click', () => track.scrollBy({ left: 160, behavior: 'smooth' }));
+    track.addEventListener('wheel', (e) => {
+      if (track.scrollWidth > track.clientWidth + 1 && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+        e.preventDefault();
+        track.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+    track.addEventListener('scroll', () => {
+      closePopovers();
+      updateToolbarScrollButtons(wrap);
+    }, { passive: true });
 
     // VIP toggle button
     const vipBtn = document.createElement('button');
@@ -1763,104 +1841,80 @@
         message: nextTier === 'vip' ? 'Breaks through Focus Mode with your VIP chime.' : ''
       });
     });
-    wrap.appendChild(vipBtn);
+    track.appendChild(vipBtn);
 
-    // Sound selector (built-in tones + custom uploaded music)
-    const soundSelect = document.createElement('select');
-    soundSelect.className = 'smartwa-hdr-select';
-    soundSelect.setAttribute('data-role', 'sound');
-    soundSelect.title = 'Custom notification sound or music for this chat';
-    populateHeaderSoundSelect(soundSelect);
-    soundSelect.addEventListener('change', async () => {
-      const val = soundSelect.value;
-      await Storage.setContact(activeChatTitle, { sound: val });
-      if (val !== 'default' && val !== 'silent') {
-        chrome.runtime.sendMessage({ type: 'PLAY_TEST_SOUND', sound: val });
-      }
-    });
-    wrap.appendChild(soundSelect);
-
-    // 1-Click Catch-Up Digest button
-    const digestBtn = document.createElement('button');
-    digestBtn.type = 'button';
-    digestBtn.className = 'smartwa-hdr-btn';
-    digestBtn.title = 'Summarize recent messages in this chat or group';
-    digestBtn.textContent = 'Digest';
-    digestBtn.addEventListener('click', (e) => {
+    // Compact Sound popover button (replaces wide native <select>)
+    const soundBtn = document.createElement('button');
+    soundBtn.type = 'button';
+    soundBtn.className = 'smartwa-hdr-btn smartwa-sound-btn';
+    soundBtn.setAttribute('data-role', 'sound');
+    soundBtn.title = 'Custom notification sound or music for this chat';
+    soundBtn.textContent = '🔔 Auto';
+    soundBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      closePopovers();
-      openDigestOverlay();
-    });
-    wrap.appendChild(digestBtn);
-
-    // 1-Click Add to Calendar button
-    const calBtn = document.createElement('button');
-    calBtn.type = 'button';
-    calBtn.className = 'smartwa-hdr-btn';
-    calBtn.title = '1-click Add Meeting to Calendar';
-    calBtn.textContent = '📅 Cal';
-    calBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      closePopovers();
-      const key = Constants.normalizeKey(activeChatTitle);
-      const match = (state.meetings || []).find((m) => !m.dismissed && m.senderKey === key);
-      openOneClickCalendar(
-        match
-          ? { title: match.title, details: match.snippet || '', url: match.url || null, scheduledAt: match.scheduledAt }
-          : { title: `Meeting with ${activeChatTitle}`, details: '', url: null, scheduledAt: getNextHalfHourMs() }
-      );
-    });
-    wrap.appendChild(calBtn);
-
-    // Custom Folders popover button
-    const folderBtn = document.createElement('button');
-    folderBtn.type = 'button';
-    folderBtn.className = 'smartwa-hdr-btn';
-    folderBtn.title = 'Assign this chat to custom folders';
-    folderBtn.textContent = 'Folders';
-    folderBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (openPopover === 'folders') {
+      if (openPopover === 'sound') {
         closePopovers();
         return;
       }
       closePopovers();
-      openPopover = 'folders';
+      openPopover = 'sound';
+
       const key = Constants.normalizeKey(activeChatTitle);
-      const assigned = new Set((state.contacts[key] && state.contacts[key].folders) || []);
+      const currentSound = (state.contacts[key] && state.contacts[key].sound) || 'default';
 
       const pop = document.createElement('div');
-      pop.className = 'smartwa-popover';
+      pop.className = 'smartwa-popover smartwa-sound-pop';
       const title = document.createElement('div');
       title.className = 'smartwa-popover-title';
-      title.textContent = 'Assign to folders';
+      title.textContent = 'Notification Sound';
       pop.appendChild(title);
 
-      const folders = Array.isArray(state.folders) ? state.folders : [];
-      if (folders.length === 0) {
-        const empty = document.createElement('div');
-        empty.style.fontSize = '11.5px';
-        empty.style.color = 'var(--smartwa-muted)';
-        empty.textContent = 'No folders yet. Add one in Side Panel → Sounds.';
-        pop.appendChild(empty);
-      } else {
-        for (const f of folders) {
-          const lbl = document.createElement('label');
-          lbl.className = 'smartwa-folder-check';
-          const chk = document.createElement('input');
-          chk.type = 'checkbox';
-          chk.checked = assigned.has(f.id);
-          chk.addEventListener('change', () => {
-            Storage.toggleContactFolder(activeChatTitle, f.id);
-          });
-          lbl.appendChild(chk);
-          lbl.appendChild(document.createTextNode(`${f.icon || '📁'} ${f.name}`));
-          pop.appendChild(lbl);
+      const addSoundOption = (value, label) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `smartwa-menu-item${currentSound === value ? ' is-active' : ''}`;
+        const lbl = document.createElement('span');
+        lbl.textContent = label;
+        item.appendChild(lbl);
+        if (currentSound === value) {
+          const chk = document.createElement('span');
+          chk.textContent = '✓';
+          item.appendChild(chk);
+        }
+        item.addEventListener('click', async () => {
+          await Storage.setContact(activeChatTitle, { sound: value });
+          if (value !== 'default' && value !== 'silent') {
+            chrome.runtime.sendMessage({ type: 'PLAY_TEST_SOUND', sound: value });
+          }
+          closePopovers();
+        });
+        pop.appendChild(item);
+      };
+
+      addSoundOption('default', 'Auto (by tier)');
+
+      const builtInHdr = document.createElement('div');
+      builtInHdr.className = 'smartwa-popover-sec';
+      builtInHdr.textContent = 'Built-in Tones';
+      pop.appendChild(builtInHdr);
+      for (const s of Constants.SOUND_LIST) {
+        addSoundOption(s.id, s.label);
+      }
+
+      const customTracks = Array.isArray(state.customSounds) ? state.customSounds : [];
+      if (customTracks.length > 0) {
+        const customHdr = document.createElement('div');
+        customHdr.className = 'smartwa-popover-sec';
+        customHdr.textContent = 'Custom Music';
+        pop.appendChild(customHdr);
+        for (const t of customTracks) {
+          addSoundOption(`custom:${t.id}`, `🎵 ${t.name}`);
         }
       }
-      wrap.appendChild(pop);
+
+      mountAnchoredPopover(soundBtn, pop);
     });
-    wrap.appendChild(folderBtn);
+    track.appendChild(soundBtn);
 
     // Live Contact Clock & Timezone popover button
     const tzBtn = document.createElement('button');
@@ -1959,9 +2013,97 @@
         pop.appendChild(btn9);
       }
 
-      wrap.appendChild(pop);
+      mountAnchoredPopover(tzBtn, pop);
     });
-    wrap.appendChild(tzBtn);
+    track.appendChild(tzBtn);
+
+    // Subtle divider between priority/context and workflow tools
+    const sep = document.createElement('span');
+    sep.className = 'smartwa-tb-sep';
+    sep.setAttribute('aria-hidden', 'true');
+    track.appendChild(sep);
+
+    // 1-Click Add to Calendar button
+    const calBtn = document.createElement('button');
+    calBtn.type = 'button';
+    calBtn.className = 'smartwa-hdr-btn';
+    calBtn.title = '1-click Add Meeting to Calendar';
+    calBtn.textContent = '📅 Cal';
+    calBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closePopovers();
+      const key = Constants.normalizeKey(activeChatTitle);
+      const match = (state.meetings || []).find((m) => !m.dismissed && m.senderKey === key);
+      openOneClickCalendar(
+        match
+          ? { title: match.title, details: match.snippet || '', url: match.url || null, scheduledAt: match.scheduledAt }
+          : { title: `Meeting with ${activeChatTitle}`, details: '', url: null, scheduledAt: getNextHalfHourMs() }
+      );
+    });
+    track.appendChild(calBtn);
+
+    // 1-Click Catch-Up Digest button
+    const digestBtn = document.createElement('button');
+    digestBtn.type = 'button';
+    digestBtn.className = 'smartwa-hdr-btn';
+    digestBtn.title = 'Summarize recent messages in this chat or group';
+    digestBtn.textContent = 'Digest';
+    digestBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closePopovers();
+      openDigestOverlay();
+    });
+    track.appendChild(digestBtn);
+
+    // Custom Folders popover button
+    const folderBtn = document.createElement('button');
+    folderBtn.type = 'button';
+    folderBtn.className = 'smartwa-hdr-btn';
+    folderBtn.title = 'Assign this chat to custom folders';
+    folderBtn.textContent = 'Folders';
+    folderBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (openPopover === 'folders') {
+        closePopovers();
+        return;
+      }
+      closePopovers();
+      openPopover = 'folders';
+      const key = Constants.normalizeKey(activeChatTitle);
+      const assigned = new Set((state.contacts[key] && state.contacts[key].folders) || []);
+
+      const pop = document.createElement('div');
+      pop.className = 'smartwa-popover';
+      const title = document.createElement('div');
+      title.className = 'smartwa-popover-title';
+      title.textContent = 'Assign to folders';
+      pop.appendChild(title);
+
+      const folders = Array.isArray(state.folders) ? state.folders : [];
+      if (folders.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.fontSize = '11.5px';
+        empty.style.color = 'var(--smartwa-muted)';
+        empty.textContent = 'No folders yet. Add one in Side Panel → Sounds.';
+        pop.appendChild(empty);
+      } else {
+        for (const f of folders) {
+          const lbl = document.createElement('label');
+          lbl.className = 'smartwa-folder-check';
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.checked = assigned.has(f.id);
+          chk.addEventListener('change', () => {
+            Storage.toggleContactFolder(activeChatTitle, f.id);
+          });
+          lbl.appendChild(chk);
+          lbl.appendChild(document.createTextNode(`${f.icon || '📁'} ${f.name}`));
+          pop.appendChild(lbl);
+        }
+      }
+      mountAnchoredPopover(folderBtn, pop);
+    });
+    track.appendChild(folderBtn);
 
     // Waiting-on-Them follow-up nudge button
     const waitBtn = document.createElement('button');
@@ -2027,10 +2169,10 @@
         pop.appendChild(item);
       }
 
-      wrap.appendChild(pop);
+      mountAnchoredPopover(waitBtn, pop);
       setTimeout(() => noteInput.focus(), 20);
     });
-    wrap.appendChild(waitBtn);
+    track.appendChild(waitBtn);
 
     // Snooze button + popover
     const snoozeBtn = document.createElement('button');
@@ -2089,9 +2231,9 @@
         pop.appendChild(item);
       }
 
-      wrap.appendChild(pop);
+      mountAnchoredPopover(snoozeBtn, pop);
     });
-    wrap.appendChild(snoozeBtn);
+    track.appendChild(snoozeBtn);
 
     // Voice Note Speed Booster button
     const speedBtn = document.createElement('button');
@@ -2104,7 +2246,7 @@
       e.stopPropagation();
       cycleVoiceSpeed();
     });
-    wrap.appendChild(speedBtn);
+    track.appendChild(speedBtn);
 
     // Note & Mini CRM button + popover
     const noteBtn = document.createElement('button');
@@ -2178,59 +2320,30 @@
       row.appendChild(cancel);
       row.appendChild(save);
       pop.appendChild(row);
-      wrap.appendChild(pop);
+      mountAnchoredPopover(noteBtn, pop);
       setTimeout(() => ta.focus(), 20);
     });
-    wrap.appendChild(noteBtn);
+    track.appendChild(noteBtn);
 
-    // Insert before the rightmost action icons if possible
-    const rightContainer = header.lastElementChild;
-    if (rightContainer && rightContainer !== header.firstElementChild) {
-      header.insertBefore(wrap, rightContainer);
-    } else {
-      header.appendChild(wrap);
+    wrap.appendChild(leftBtn);
+    wrap.appendChild(track);
+    wrap.appendChild(rightBtn);
+
+    // Mount cleanly BELOW #main header so WhatsApp's chat title & avatar stay untouched
+    header.insertAdjacentElement('afterend', wrap);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      if (toolbarResizeObserver) toolbarResizeObserver.disconnect();
+      toolbarResizeObserver = new ResizeObserver(() => updateToolbarScrollButtons(wrap));
+      toolbarResizeObserver.observe(track);
     }
 
     syncHeaderActionValues(wrap, chatName);
     renderNoteBanner(chatName);
+    requestAnimationFrame(() => updateToolbarScrollButtons(wrap));
   }
 
-  function populateHeaderSoundSelect(selectEl) {
-    const prevValue = selectEl.value;
-    selectEl.textContent = '';
-
-    const defOpt = document.createElement('option');
-    defOpt.value = 'default';
-    defOpt.textContent = 'Sound: Auto';
-    selectEl.appendChild(defOpt);
-
-    const builtInGroup = document.createElement('optgroup');
-    builtInGroup.label = 'Built-in Tones';
-    for (const s of Constants.SOUND_LIST) {
-      const opt = document.createElement('option');
-      opt.value = s.id;
-      opt.textContent = s.label;
-      builtInGroup.appendChild(opt);
-    }
-    selectEl.appendChild(builtInGroup);
-
-    const customTracks = Array.isArray(state.customSounds) ? state.customSounds : [];
-    if (customTracks.length > 0) {
-      const customGroup = document.createElement('optgroup');
-      customGroup.label = 'Custom Music';
-      for (const t of customTracks) {
-        const opt = document.createElement('option');
-        opt.value = `custom:${t.id}`;
-        opt.textContent = `🎵 ${t.name}`;
-        customGroup.appendChild(opt);
-      }
-      selectEl.appendChild(customGroup);
-    }
-
-    if (prevValue) selectEl.value = prevValue;
-  }
-
-  function syncHeaderActionValues(wrap, chatName, rebuildSounds = false) {
+  function syncHeaderActionValues(wrap, chatName) {
     const key = Constants.normalizeKey(chatName);
     const contact = state.contacts[key] || {};
     const vipBtn = wrap.querySelector('[data-role="vip"]');
@@ -2239,11 +2352,11 @@
       vipBtn.classList.toggle('is-vip', isVip);
       vipBtn.textContent = isVip ? '★ VIP' : '☆ VIP';
     }
-    const soundSelect = wrap.querySelector('[data-role="sound"]');
-    if (soundSelect) {
-      if (rebuildSounds) populateHeaderSoundSelect(soundSelect);
+    const soundBtn = wrap.querySelector('[data-role="sound"]');
+    if (soundBtn) {
       const desired = contact.sound || 'default';
-      if (soundSelect.value !== desired) soundSelect.value = desired;
+      soundBtn.textContent = getSoundButtonLabel(desired);
+      soundBtn.classList.toggle('has-sound', desired !== 'default');
     }
     const noteBtn = wrap.querySelector('[data-role="note"]');
     if (noteBtn) {
@@ -2681,11 +2794,19 @@
 
   // Global listeners for snippets, command palette & closing popovers
   document.addEventListener('click', (e) => {
+    if (!openPopover) return;
     const actionsWrap = document.getElementById('smartwa-chat-actions');
-    if (openPopover && (!actionsWrap || !actionsWrap.contains(e.target))) {
+    const inToolbar = actionsWrap && actionsWrap.contains(e.target);
+    const inPopover = e.target && e.target.closest && e.target.closest('.smartwa-popover');
+    if (!inToolbar && !inPopover) {
       closePopovers();
     }
   });
+  window.addEventListener('resize', () => {
+    if (openPopover) closePopovers();
+    const wrap = document.getElementById('smartwa-chat-actions');
+    if (wrap) updateToolbarScrollButtons(wrap);
+  }, { passive: true });
   document.addEventListener('input', handleComposeInput, true);
   document.addEventListener('keydown', (e) => {
     if (e.altKey && !e.ctrlKey && !e.metaKey && e.key && e.key.toLowerCase() === 'k') {
@@ -2723,5 +2844,6 @@
     if (mainObserver) mainObserver.disconnect();
     if (titleObserver) titleObserver.disconnect();
     if (filterResizeObserver) filterResizeObserver.disconnect();
+    if (toolbarResizeObserver) toolbarResizeObserver.disconnect();
   });
 })();

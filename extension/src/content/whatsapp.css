@@ -508,15 +508,79 @@ html.dark .smartwa-msg-cal-btn.secondary {
   color: var(--smartwa-text);
 }
 
-/* --- Active Chat Header Actions --- */
+/* --- Active Chat Action Toolbar (slim row directly below #main header) --- */
 #smartwa-chat-actions {
-  display: inline-flex;
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 12px;
+  background: var(--smartwa-bg);
+  border-bottom: 1px solid var(--smartwa-border);
+  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+  flex-shrink: 0;
+  z-index: 9;
+}
+
+#smartwa-chat-actions::before,
+#smartwa-chat-actions::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s var(--smartwa-ease);
+  z-index: 2;
+}
+
+#smartwa-chat-actions::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--smartwa-bg) 42%, transparent);
+}
+
+#smartwa-chat-actions::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--smartwa-bg) 42%, transparent);
+}
+
+#smartwa-chat-actions.has-left::before,
+#smartwa-chat-actions.has-right::after {
+  opacity: 1;
+}
+
+#smartwa-chat-actions .smartwa-scroll-btn.left { left: 6px; }
+#smartwa-chat-actions .smartwa-scroll-btn.right { right: 6px; }
+
+.smartwa-tb-track {
+  display: flex;
   align-items: center;
   gap: 5px;
-  margin-left: 10px;
-  margin-right: 6px;
-  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
-  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  padding: 1px 0;
+}
+
+.smartwa-tb-track:hover {
+  scrollbar-color: rgba(134, 150, 160, 0.4) transparent;
+}
+
+.smartwa-tb-track::-webkit-scrollbar { height: 3px; }
+.smartwa-tb-track::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+.smartwa-tb-track:hover::-webkit-scrollbar-thumb { background: rgba(134, 150, 160, 0.4); }
+
+.smartwa-tb-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--smartwa-border-strong);
+  margin: 0 2px;
   flex-shrink: 0;
 }
 
@@ -524,9 +588,9 @@ html.dark .smartwa-msg-cal-btn.secondary {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 29px;
-  padding: 0 9px;
-  border-radius: 8px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 7px;
   border: 1px solid var(--smartwa-border);
   background: var(--smartwa-surface);
   color: var(--smartwa-muted);
@@ -534,7 +598,8 @@ html.dark .smartwa-msg-cal-btn.secondary {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s var(--smartwa-ease);
+  flex-shrink: 0;
+  transition: all 0.14s var(--smartwa-ease);
 }
 
 .smartwa-hdr-btn:hover {
@@ -543,44 +608,43 @@ html.dark .smartwa-msg-cal-btn.secondary {
   color: var(--smartwa-text);
 }
 
+.smartwa-sound-btn {
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.smartwa-hdr-btn.has-sound {
+  border-color: color-mix(in srgb, var(--smartwa-accent) 44%, transparent);
+  color: var(--smartwa-accent);
+  background: color-mix(in srgb, var(--smartwa-accent) 12%, transparent);
+}
+
 .smartwa-hdr-btn.is-vip {
-  background: rgba(251, 191, 36, 0.16);
+  background: rgba(217, 119, 6, 0.12);
   border-color: var(--smartwa-vip);
+  color: #b45309;
+}
+
+body.dark .smartwa-hdr-btn.is-vip,
+html.dark .smartwa-hdr-btn.is-vip {
+  background: rgba(251, 191, 36, 0.16);
   color: var(--smartwa-vip);
-  box-shadow: 0 0 12px rgba(251, 191, 36, 0.18);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.18);
 }
 
 .smartwa-hdr-btn.has-note {
   border-color: var(--smartwa-accent);
   color: var(--smartwa-accent);
-  background: rgba(0, 210, 160, 0.1);
+  background: color-mix(in srgb, var(--smartwa-accent) 12%, transparent);
 }
 
-.smartwa-hdr-select {
-  height: 29px;
-  padding: 0 8px;
-  border-radius: 8px;
-  border: 1px solid var(--smartwa-border);
-  background: var(--smartwa-surface);
-  color: var(--smartwa-text);
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  outline: none;
-  transition: border-color 0.15s var(--smartwa-ease);
-}
-
-.smartwa-hdr-select:focus,
-.smartwa-hdr-select:hover {
-  border-color: var(--smartwa-accent);
-}
-
-/* Frosted Popovers */
+/* Frosted Anchored Popovers (mounted on body with position: fixed) */
 .smartwa-popover {
-  position: absolute;
-  top: 36px;
-  right: 0;
-  min-width: 210px;
+  position: fixed;
+  min-width: 215px;
+  max-height: 70vh;
+  overflow-y: auto;
   padding: 9px;
   border-radius: 12px;
   background: var(--smartwa-surface);
@@ -588,8 +652,28 @@ html.dark .smartwa-msg-cal-btn.secondary {
   border: 1px solid var(--smartwa-border-strong);
   box-shadow: var(--smartwa-shadow);
   color: var(--smartwa-text);
-  z-index: 9999;
+  font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+  z-index: 100001;
   animation: smartwaSlideIn 0.14s var(--smartwa-ease);
+}
+
+.smartwa-popover-sec {
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--smartwa-muted);
+  margin: 7px 4px 3px;
+}
+
+.smartwa-menu-item.is-active {
+  background: color-mix(in srgb, var(--smartwa-accent) 14%, transparent);
+  color: var(--smartwa-accent);
+  font-weight: 700;
+}
+
+.smartwa-sound-pop {
+  min-width: 220px;
 }
 
 .smartwa-popover-title {
@@ -1323,17 +1407,21 @@ body.smartwa-privacy-blur #main [role="application"] [role="row"]:hover > div * 
   filter: none !important;
 }
 
-/* Keep SmartWA's own header actions & note banner crisp while blurred */
-html[data-smartwa-blur="true"] #main header #smartwa-chat-actions,
-html[data-smartwa-blur="true"] #main header #smartwa-chat-actions *,
+/* Keep SmartWA's own toolbar, popovers & note banner crisp while blurred */
+html[data-smartwa-blur="true"] #main #smartwa-chat-actions,
+html[data-smartwa-blur="true"] #main #smartwa-chat-actions *,
+html[data-smartwa-blur="true"] .smartwa-popover,
+html[data-smartwa-blur="true"] .smartwa-popover *,
 html[data-smartwa-blur="true"] #smartwa-filter-bar,
 html[data-smartwa-blur="true"] #smartwa-filter-bar *,
 html[data-smartwa-blur="true"] #smartwa-meeting-hud,
 html[data-smartwa-blur="true"] #smartwa-meeting-hud *,
 html[data-smartwa-blur="true"] #smartwa-note-banner,
 html[data-smartwa-blur="true"] #smartwa-note-banner *,
-body.smartwa-privacy-blur #main header #smartwa-chat-actions,
-body.smartwa-privacy-blur #main header #smartwa-chat-actions *,
+body.smartwa-privacy-blur #main #smartwa-chat-actions,
+body.smartwa-privacy-blur #main #smartwa-chat-actions *,
+body.smartwa-privacy-blur .smartwa-popover,
+body.smartwa-privacy-blur .smartwa-popover *,
 body.smartwa-privacy-blur #smartwa-filter-bar,
 body.smartwa-privacy-blur #smartwa-filter-bar *,
 body.smartwa-privacy-blur #smartwa-meeting-hud,
@@ -1343,15 +1431,29 @@ body.smartwa-privacy-blur #smartwa-note-banner * {
   filter: none !important;
 }
 
-/* --- Smart Timezone Pill & Popover / Waiting-on-Them --- */
+/* --- Smart Timezone Pill & Popover / Waiting-on-Them (light + dark contrast) --- */
 .smartwa-hdr-btn.smartwa-tz-btn.has-tz {
-  background: rgba(56, 189, 248, 0.14);
-  border-color: rgba(56, 189, 248, 0.36);
-  color: #7dd3fc;
+  background: rgba(2, 132, 199, 0.11);
+  border-color: rgba(2, 132, 199, 0.34);
+  color: #0369a1;
   font-variant-numeric: tabular-nums;
 }
 
+body.dark .smartwa-hdr-btn.smartwa-tz-btn.has-tz,
+html.dark .smartwa-hdr-btn.smartwa-tz-btn.has-tz {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.36);
+  color: #7dd3fc;
+}
+
 .smartwa-hdr-btn.smartwa-tz-btn.is-night {
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(217, 119, 6, 0.38);
+  color: #b45309;
+}
+
+body.dark .smartwa-hdr-btn.smartwa-tz-btn.is-night,
+html.dark .smartwa-hdr-btn.smartwa-tz-btn.is-night {
   background: rgba(251, 191, 36, 0.15);
   border-color: rgba(251, 191, 36, 0.42);
   color: #fcd34d;
@@ -1365,12 +1467,17 @@ body.smartwa-privacy-blur #smartwa-note-banner * {
   padding: 8px 9px;
   margin-bottom: 8px;
   border-radius: 8px;
-  background: rgba(6, 11, 15, 0.78);
+  background: rgba(15, 23, 42, 0.05);
   border: 1px solid var(--smartwa-border);
   font-size: 11.5px;
   font-weight: 600;
   color: var(--smartwa-text);
   line-height: 1.45;
+}
+
+body.dark .smartwa-tz-summary,
+html.dark .smartwa-tz-summary {
+  background: rgba(6, 11, 15, 0.78);
 }
 
 .smartwa-tz-sub {
@@ -1402,10 +1509,17 @@ body.smartwa-privacy-blur #smartwa-note-banner * {
 
 /* --- v6: Voice Speed Pill, CRM Contact Tags & Busy Quick-Reply Bar --- */
 .smartwa-hdr-btn.is-speed-boost {
+  background: rgba(124, 58, 237, 0.11);
+  border-color: rgba(124, 58, 237, 0.34);
+  color: #6d28d9;
+  font-variant-numeric: tabular-nums;
+}
+
+body.dark .smartwa-hdr-btn.is-speed-boost,
+html.dark .smartwa-hdr-btn.is-speed-boost {
   background: rgba(167, 139, 250, 0.16);
   border-color: rgba(167, 139, 250, 0.45);
   color: #c4b5fd;
-  font-variant-numeric: tabular-nums;
 }
 
 .smartwa-crm-row {
@@ -1417,13 +1531,20 @@ body.smartwa-privacy-blur #smartwa-note-banner * {
 .smartwa-crm-pill {
   padding: 2px 7px;
   border-radius: 6px;
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.34);
-  color: #7dd3fc;
+  background: rgba(2, 132, 199, 0.1);
+  border: 1px solid rgba(2, 132, 199, 0.3);
+  color: #0369a1;
   font-size: 10.5px;
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+body.dark .smartwa-crm-pill,
+html.dark .smartwa-crm-pill {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.34);
+  color: #7dd3fc;
 }
 
 #smartwa-busy-bar {

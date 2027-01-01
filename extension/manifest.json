@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Refined for WhatsApp Web",
   "short_name": "Refined WA",
-  "version": "6.0.1",
+  "version": "6.0.2",
   "description": "Smart timezone clocks, recurring standups, voice speed boost, waiting nudges, Focus Mode, MP3 alerts, 1-click calendar & blur.",
   "minimum_chrome_version": "116",
   "homepage_url": "https://najeebulhussan.github.io/refined-whatsapp/",

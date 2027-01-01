@@ -4,6 +4,14 @@ All notable changes to **Refined WhatsApp** (formerly SmartWA) are documented in
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [6.0.2] — 2027-01-01
+
+### Fixed
+- **Dedicated chat toolbar below `#main header` (`#smartwa-chat-actions`)** — Moved all chat controls into a slim, scrollable row directly beneath WhatsApp Web's native header so avatars, chat/group names, and native action icons are never squeezed or hidden.
+- **Compact Sound popover button** — Replaced the wide native `<select>` dropdown with a sleek `🔔 Auto` / tone button opening a viewport-safe `position: fixed` popover with section headers and active checkmark.
+- **Fixed light-mode & dark-mode pill contrast** — Added crisp light-mode colors for Timezone (`has-tz`, `is-night`), Voice Speed (`is-speed-boost`), VIP, CRM pill, and Timezone popover summary while preserving dark-mode glow.
+- **Anchored fixed popovers** — Mounted popovers on `document.body` via `mountAnchoredPopover()` so they never get clipped by horizontal scrolling or the Chrome Side Panel edge.
+
 ## [6.0.1] — 2027-01-01
 
 ### Fixed
